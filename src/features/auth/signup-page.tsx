@@ -1,16 +1,55 @@
+import { useLocation, useNavigate } from "react-router";
 import { PageHeader } from "@/components/layout/page-header";
 import { TextLink } from "@/components/ui/text-link";
+import { AuthForm } from "@/features/auth/auth-form";
+import { GoogleSignIn } from "@/features/auth/google-sign-in";
+import { createAccount, enterApp } from "@/features/auth/sign-in";
+import {
+  sendVerificationEmail,
+  type VerifyEmailState,
+} from "@/features/auth/verification-email";
 
 function SignupPage() {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+
+  async function signUp(email: string, password: string) {
+    const user = await createAccount(email, password);
+    let emailState: VerifyEmailState;
+    try {
+      emailState = await sendVerificationEmail(user);
+    } catch {
+      // The account exists by now, so the next page offers to send it again.
+      emailState = { sendFailed: true };
+    }
+    // The redirect after signing in takes this state to the next page.
+    await navigate(".", {
+      replace: true,
+      state: { ...state, ...emailState },
+      flushSync: true,
+    });
+    await enterApp(user);
+  }
+
   return (
     <>
       <PageHeader
         title="Create an account"
         description="Start tracking your money."
       />
-      <div className="mt-4 flex flex-wrap justify-between gap-x-4">
-        <TextLink to="/login">Log in instead</TextLink>
-      </div>
+      <AuthForm
+        submitLabel="Create account"
+        submittingLabel="Creating account…"
+        password="new"
+        onSubmit={signUp}
+      />
+      <GoogleSignIn />
+      <p className="mt-4 text-sm text-muted">
+        Already have an account?{" "}
+        <TextLink to="/login" state={state} className="px-1">
+          Log in
+        </TextLink>
+      </p>
     </>
   );
 }

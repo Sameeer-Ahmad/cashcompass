@@ -1,0 +1,40 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Any path or action that isn't allowed below is denied.
+
+    function isVerifiedOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAmountInPaise(value) {
+      return value is int && value >= 0 && value <= 100000000000;
+    }
+
+    match /users/{uid} {
+      function isValidProfile(profile) {
+        let fields = ['name', 'monthlyIncomeInPaise', 'createdAt', 'updatedAt'];
+        return profile.keys().hasOnly(fields)
+          && profile.keys().hasAll(fields)
+          && profile.name is string
+          && profile.name.trim().size() > 0
+          && profile.name.size() <= 100
+          && (profile.monthlyIncomeInPaise == null
+            || isAmountInPaise(profile.monthlyIncomeInPaise))
+          && profile.updatedAt == request.time;
+      }
+
+      allow get: if isVerifiedOwner(uid);
+      allow create: if isVerifiedOwner(uid)
+        && isValidProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      // createdAt can't change, so a new profile never replaces an existing one.
+      allow update: if isVerifiedOwner(uid)
+        && isValidProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+  }
+}

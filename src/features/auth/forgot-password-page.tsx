@@ -1,15 +1,46 @@
+import { sendPasswordResetEmail } from "firebase/auth";
+import { useState } from "react";
+import { useLocation } from "react-router";
 import { PageHeader } from "@/components/layout/page-header";
+import { FormMessage } from "@/components/ui/form-message";
 import { TextLink } from "@/components/ui/text-link";
+import { AuthForm } from "@/features/auth/auth-form";
+import { auth } from "@/lib/firebase";
 
 function ForgotPasswordPage() {
+  const { state } = useLocation();
+  const [sentTo, setSentTo] = useState<string>();
+
+  async function sendLink(email: string) {
+    await sendPasswordResetEmail(auth, email, {
+      url: `${window.location.origin}/login`,
+    });
+    setSentTo(email);
+  }
+
   return (
     <>
       <PageHeader
         title="Reset your password"
         description="Get a link to choose a new password."
       />
-      <div className="mt-4 flex flex-wrap justify-between gap-x-4">
-        <TextLink to="/login">Back to log in</TextLink>
+      {sentTo ? (
+        <div className="mt-6">
+          <FormMessage tone="success">
+            {`If an account exists for ${sentTo}, we've sent a link. It may be in your spam folder.`}
+          </FormMessage>
+        </div>
+      ) : (
+        <AuthForm
+          submitLabel="Send link"
+          submittingLabel="Sending…"
+          onSubmit={sendLink}
+        />
+      )}
+      <div className="mt-4">
+        <TextLink to="/login" state={state}>
+          Back to log in
+        </TextLink>
       </div>
     </>
   );
