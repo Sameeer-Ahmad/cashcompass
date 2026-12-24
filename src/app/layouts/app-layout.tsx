@@ -4,6 +4,7 @@ import { Logo } from "@/components/layout/logo";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TabBar } from "@/components/layout/tab-bar";
 import { ThemeMenu } from "@/components/layout/theme-menu";
+import { AccountMenu } from "@/features/auth/account-menu";
 import { useFocusOnNavigation } from "@/hooks/use-focus-on-navigation";
 
 export function AppLayout() {
@@ -23,7 +24,10 @@ export function AppLayout() {
           <div className="flex md:hidden">
             <Logo />
           </div>
-          <ThemeMenu />
+          <div className="flex items-center">
+            <ThemeMenu />
+            <AccountMenu />
+          </div>
         </header>
         <main
           id="main"

@@ -10,11 +10,15 @@
     "lint": "oxlint --deny-warnings",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:emulators": "vite --mode emulators --strictPort",
+    "emulators": "npx --yes firebase-tools@16.0.1 emulators:start --project demo-cashcompass",
+    "test:rules": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-cashcompass \"node --test tests/*.test.ts\""
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
     "clsx": "^2.1.1",
+    "firebase": "^13.5.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -22,7 +26,9 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
