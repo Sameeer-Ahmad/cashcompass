@@ -166,7 +166,7 @@ function TransactionsPage() {
               )}
               <Button
                 variant="link"
-                onClick={() => exportTransactions(found)}
+                onClick={() => void exportTransactions(found)}
                 className="px-0"
               >
                 <Download className="size-4" aria-hidden />

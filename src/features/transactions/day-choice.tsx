@@ -15,6 +15,7 @@ type DayChoiceProps = {
   // Offered next to today: yesterday, or the last payday.
   shortcut: string;
   weekStart: WeekStart;
+  error?: string;
   onChange: (date: string) => void;
 };
 
@@ -31,6 +32,7 @@ export function DayChoice({
   value,
   shortcut,
   weekStart,
+  error,
   onChange,
 }: DayChoiceProps) {
   const today = getToday();
@@ -70,6 +72,11 @@ export function DayChoice({
           {isOther ? formatDate(value) : "Pick a day"}
         </DatePicker>
       </div>
+      {error && (
+        <p role="alert" className="mt-1.5 text-sm text-danger">
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }

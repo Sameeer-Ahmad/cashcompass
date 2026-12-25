@@ -19,6 +19,8 @@ export function MoneyLeft({ totals }: { totals: Totals }) {
   const isOverspent = left < 0;
   const allowance = getDailyAllowance(left, month, today);
   const whole = Math.max(received, spent + saved);
+  // Refunds can take what was spent below zero.
+  const getWidth = (paise: number) => `${(Math.max(0, paise) / whole) * 100}%`;
 
   function getTitle() {
     if (isOverspent) return "Overspent";
@@ -56,11 +58,11 @@ export function MoneyLeft({ totals }: { totals: Totals }) {
           >
             <span
               className="bg-hero-foreground transition-[width] duration-700 ease-out starting:w-0!"
-              style={{ width: `${(spent / whole) * 100}%` }}
+              style={{ width: getWidth(spent) }}
             />
             <span
               className="bg-hero-accent transition-[width] duration-700 ease-out starting:w-0!"
-              style={{ width: `${(saved / whole) * 100}%` }}
+              style={{ width: getWidth(saved) }}
             />
           </div>
           <dl className="mt-4 grid grid-cols-3 gap-3">

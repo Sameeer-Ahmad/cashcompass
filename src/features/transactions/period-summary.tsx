@@ -83,6 +83,12 @@ export function PeriodSummary({
         <Total label="Spent" paise={totals.spent} />
         <Total label="Saved" paise={totals.saved} />
       </dl>
+      {totals.refunded > 0 && (
+        <p className="-mt-2 text-sm text-muted tabular-nums">
+          <Amount paise={totals.refunded} /> in refunds is already taken off
+          what you spent.
+        </p>
+      )}
       <MoneyOutBars
         title={showsDays ? "Money out each day" : "Money out each month"}
         bars={showsDays ? getDayBars() : getMonthBars()}
@@ -131,9 +137,9 @@ export function PeriodComparison({
     { label: needs.label, now: now.byType.needs, before: before.byType.needs },
     { label: wants.label, now: now.byType.wants, before: before.byType.wants },
     { label: "Saved", now: now.saved, before: before.saved },
-  ].filter((row) => row.now > 0 || row.before > 0);
+  ].filter((row) => row.now !== 0 || row.before !== 0);
   const label = getPeriodLabel(previousPeriod);
-  const hasNothingBefore = before.received + before.spent + before.saved === 0;
+  const hasNothingBefore = !rows.some((row) => row.before !== 0);
 
   return (
     <Card>
@@ -193,6 +199,8 @@ export function PeriodComparison({
 
 function getChange(now: number, before: number) {
   if (before === 0) return "New";
+  // More came back than was spent, so there's no sensible percentage.
+  if (before < 0 || now < 0) return "–";
   const percent = formatPercent(Math.abs(now - before), before);
   if (percent === "0%") return "Same";
   return `${percent} ${now > before ? "more" : "less"}`;

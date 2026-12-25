@@ -8,7 +8,7 @@ import {
 
 export const noFilters = {
   search: "",
-  type: "all" as "all" | Transaction["type"],
+  type: "all" as "all" | "expense" | "income" | "transfer",
   categoryId: "",
   paymentMethodId: "",
   accountId: "",
@@ -29,14 +29,13 @@ export function filterTransactions(
 
   return transactions.filter((transaction) => {
     const { amountInPaise, note } = transaction;
-    if (filters.type !== "all" && filters.type !== transaction.type)
-      return false;
+    const type = transaction.type === "refund" ? "expense" : transaction.type;
+    if (filters.type !== "all" && filters.type !== type) return false;
     if (amountInPaise < min || amountInPaise > max) return false;
 
-    const { categoryId, paymentMethodId } =
-      transaction.type === "expense"
-        ? transaction
-        : { categoryId: undefined, paymentMethodId: undefined };
+    const categoryId = "categoryId" in transaction && transaction.categoryId;
+    const paymentMethodId =
+      transaction.type === "expense" && transaction.paymentMethodId;
     if (filters.categoryId && filters.categoryId !== categoryId) return false;
     if (filters.paymentMethodId && filters.paymentMethodId !== paymentMethodId)
       return false;

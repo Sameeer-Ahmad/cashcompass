@@ -97,7 +97,10 @@ export function getBalanceChange(
   const { amountInPaise } = transaction;
   let change = 0;
   if (transaction.accountId === accountId)
-    change += transaction.type === "income" ? amountInPaise : -amountInPaise;
+    change +=
+      transaction.type === "income" || transaction.type === "refund"
+        ? amountInPaise
+        : -amountInPaise;
   if (getToAccountId(transaction) === accountId) change += amountInPaise;
   return change;
 }

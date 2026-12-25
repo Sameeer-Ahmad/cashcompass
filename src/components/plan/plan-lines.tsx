@@ -51,7 +51,7 @@ function TargetLine({ name, plan }: { name: TargetName; plan: Plan }) {
               isOver ? "text-danger" : "text-foreground",
             )}
           >
-            {Math.round((actual / plan.income) * 100)}% {doneWord}
+            {Math.max(0, Math.round((actual / plan.income) * 100))}% {doneWord}
           </span>{" "}
           / {toPercent(target, plan.income)}% target
         </span>

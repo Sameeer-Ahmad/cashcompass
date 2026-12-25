@@ -14,7 +14,7 @@ export function SpendingPace({ month, now, before }: SpendingPaceProps) {
   const [activeDay, setActiveDay] = useState<number>();
   const dayCount = Math.max(31, now.length, before.length);
   const highest = Math.max(...now, ...before);
-  if (now.length === 0 || highest === 0)
+  if (now.length === 0 || highest <= 0)
     return <p className="text-muted">No spending yet this month.</p>;
 
   const lastMonthName = formatMonthName(addMonths(month, -1));
@@ -22,7 +22,8 @@ export function SpendingPace({ month, now, before }: SpendingPaceProps) {
   const spentBefore = before[Math.min(now.length, before.length) - 1] ?? 0;
 
   const getX = (index: number) => (index / (dayCount - 1)) * 100;
-  const getY = (paise: number) => 100 - (paise / highest) * 100;
+  // Refunds can take it below zero, which is under the chart.
+  const getY = (paise: number) => 100 - (Math.max(0, paise) / highest) * 100;
   const getPath = (totals: number[]) =>
     totals
       .map(
@@ -37,7 +38,8 @@ export function SpendingPace({ month, now, before }: SpendingPaceProps) {
   }
 
   function renderComparison() {
-    if (spentBefore === 0)
+    if (spentNow < 0) return "More came back than you spent this month.";
+    if (spentBefore <= 0)
       return `There's nothing in ${lastMonthName} to compare with.`;
     const change = formatPercent(Math.abs(spentNow - spentBefore), spentBefore);
     if (change === "0%")

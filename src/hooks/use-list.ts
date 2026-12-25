@@ -12,7 +12,7 @@ type List<Item> =
 
 export function useList<Item>(
   name: "transactions" | "budgets",
-  field: "month" | "goalId",
+  field: "month" | "goalId" | "refundOf",
   range: Range | null,
 ): List<Item> {
   const { uid } = useUser();

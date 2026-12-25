@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { AccountPicker } from "@/components/account-picker";
 import { CategoryIcon } from "@/components/category-icon";
+import { Amount } from "@/components/ui/amount";
 import { AmountField } from "@/components/ui/amount-field";
 import { Button } from "@/components/ui/button";
 import { Choice, ChoiceGroup } from "@/components/ui/choice";
@@ -18,7 +19,11 @@ import { useUser } from "@/hooks/use-auth";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { closeDialog } from "@/hooks/use-modal";
 import { useToast, type Toast } from "@/hooks/use-toast";
-import type { NewTransaction } from "@/hooks/use-transaction-dialog";
+import {
+  useTransactionDialog,
+  type NewTransaction,
+} from "@/hooks/use-transaction-dialog";
+import { useList } from "@/hooks/use-list";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useUserData } from "@/hooks/use-user-data";
 import { getTrackedCards, isActive } from "@/lib/accounts";
@@ -27,6 +32,7 @@ import { cardBillCategoryId } from "@/lib/categories";
 import {
   addDays,
   addMonths,
+  formatDate,
   formatMonthName,
   getDayOfMonth,
   getMonth,
@@ -40,6 +46,7 @@ import {
   isSameTransaction,
   maxNoteLength,
   type IncomeSource,
+  type Refund,
   type Transaction,
   type TransactionDetails,
   type TransactionKind,
@@ -114,13 +121,14 @@ const warnings = {
 
 type Errors = {
   amount?: string;
+  date?: string;
   category?: string;
   account?: string;
   toAccount?: string;
 };
 
 type TransactionFormProps = {
-  transaction?: Transaction;
+  transaction?: Exclude<Transaction, Refund>;
   start?: NewTransaction;
   onDelete: (transaction: Transaction) => void;
 };
@@ -148,6 +156,7 @@ export function TransactionForm({
   } = useUserData();
   const { payday, cardMode, weekStart } = profile;
   const { addTransaction, changeTransaction } = useTransactionActions();
+  const { openRefunds } = useTransactionDialog();
   const { isHidden, formatExactAmount } = useAmounts();
   const showToast = useToast();
   const today = getToday();
@@ -157,6 +166,16 @@ export function TransactionForm({
     from: addMonths(thisMonth, -1),
     to: addMonths(thisMonth, 1),
   });
+
+  const refunded =
+    transaction?.type === "expense" ? transaction.refundedInPaise : 0;
+  const refunds = useList<Refund>(
+    "transactions",
+    "refundOf",
+    transaction && refunded > 0
+      ? { from: transaction.id, to: transaction.id }
+      : null,
+  );
 
   const [link, setLink] = useState(start.link);
   const scheduledDate = link && "scheduleId" in link ? link : undefined;
@@ -354,9 +373,29 @@ export function TransactionForm({
     if (cardMode === "purchases") return "cardBill";
   }
 
+  function getRefundErrors(): Errors {
+    if (refunded === 0) return {};
+    const firstRefund =
+      refunds.status === "ready"
+        ? refunds.items.map(({ date }) => date).toSorted()[0]
+        : undefined;
+    return {
+      amount:
+        (amountInPaise ?? 0) < refunded
+          ? `${formatExactAmount(refunded)} already came back, so it can't be less.`
+          : undefined,
+      date:
+        firstRefund && values.date > firstRefund
+          ? `Its refund is from ${formatDate(firstRefund)}, so it can't be later.`
+          : undefined,
+    };
+  }
+
   function submit(addAnother: boolean) {
+    const refundErrors = getRefundErrors();
     const found: Errors = {
-      amount: getAmountError(values.amount),
+      amount: getAmountError(values.amount) ?? refundErrors.amount,
+      date: refundErrors.date,
       category:
         isIncome || isTransfer || values.categoryId
           ? undefined
@@ -424,7 +463,8 @@ export function TransactionForm({
 
   function getCategoryChoices() {
     if (values.kind === "saved") return savingsCategories;
-    if (transaction) return available;
+    // Money put away can't have refunds.
+    if (transaction && refunded === 0) return available;
     return available.filter(({ type }) => type !== "savings");
   }
 
@@ -526,12 +566,30 @@ export function TransactionForm({
           error={errors.amount}
           className="min-h-14 text-2xl font-semibold"
         />
+        {transaction && refunded > 0 && (
+          <div className="-my-2 flex items-center justify-between gap-3 text-sm tabular-nums">
+            <p>
+              <Amount paise={refunded} exact /> of this came back
+            </p>
+            <Button
+              variant="link"
+              className="px-0"
+              onClick={() => {
+                closeDialog(formRef.current);
+                openRefunds(transaction.id);
+              }}
+            >
+              See refunds
+            </Button>
+          </div>
+        )}
 
         <DayChoice
           label={kinds[values.kind].dateLabel}
           value={values.date}
           shortcut={shortcutDate}
           weekStart={weekStart}
+          error={errors.date}
           onChange={changeDate}
         />
 
@@ -569,6 +627,12 @@ export function TransactionForm({
               </Choice>
             ))}
           </ChoiceGroup>
+        )}
+        {isIncome && !transaction && values.source === "refund" && (
+          <p className="-mt-2 text-sm text-muted">
+            Is the expense in your list? Open its menu and pick "Add refund"
+            instead, so it lowers what you spent.
+          </p>
         )}
         {!isIncome && !isTransfer && (
           <>

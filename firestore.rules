@@ -10,11 +10,14 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    function isDeletedAccount(uid) {
+      return exists(/databases/$(database)/documents/deletedAccounts/$(uid));
+    }
+
     // Logins on other devices keep working for up to an hour after an account is
     // deleted. Without this check they could still save data.
     function canSave(uid) {
-      return isVerifiedOwner(uid)
-        && !exists(/databases/$(database)/documents/deletedAccounts/$(uid));
+      return isVerifiedOwner(uid) && !isDeletedAccount(uid);
     }
 
     function isAmountInPaise(value) {
@@ -136,18 +139,23 @@ service cloud.firestore {
             && get(getAccountPath(data[name])).data.archivedOn == null);
       }
 
+      function hasValidAmountAndNote(data) {
+        return isAmountInPaise(data.amountInPaise)
+          && data.amountInPaise > 0
+          && data.note is string
+          && data.note.size() <= 200;
+      }
+
       // What transactions and scheduled transactions have in common.
       function hasValidParts(data, others) {
         let shared = ['type', 'amountInPaise', 'note', 'createdAt',
           'updatedAt'].concat(others);
-        return isAmountInPaise(data.amountInPaise)
-          && data.amountInPaise > 0
-          && data.note is string
-          && data.note.size() <= 200
+        return hasValidAmountAndNote(data)
           && ((data.type == 'expense'
               && hasFields(data,
                 shared.concat(['categoryId', 'paymentMethodId', 'goalId']),
-                ['accountId', 'toAccountId'])
+                ['accountId', 'toAccountId', 'refundedInPaise',
+                  'lastRefundId'])
               && isText(data.categoryId, 100)
               && isText(data.paymentMethodId, 100)
               && (data.goalId == null || isText(data.goalId, 100))
@@ -214,14 +222,87 @@ service cloud.firestore {
                 && transaction.month == toMonth(time + duration.value(15, 'd'))));
         }
 
+        function getPath(id) {
+          return /databases/$(database)/documents/users/$(uid)/transactions/$(id);
+        }
+
+        function getAmountBefore(id) {
+          return exists(getPath(id)) ? get(getPath(id)).data.amountInPaise : 0;
+        }
+
+        function getAmountAfter(id) {
+          return existsAfter(getPath(id))
+            ? getAfter(getPath(id)).data.amountInPaise
+            : 0;
+        }
+
+        // An expense's total only changes together with the refund it names, by
+        // the same amount. So two tabs can't add or delete one twice.
+        function hasRightRefunds(expense) {
+          let before = resource == null
+            ? 0
+            : resource.data.get('refundedInPaise', 0);
+          let after = expense.get('refundedInPaise', 0);
+          return after is int
+            && after >= 0
+            && after <= expense.amountInPaise
+            && (after == before
+              || (isText(expense.lastRefundId, 100)
+                && after - before == getAmountAfter(expense.lastRefundId)
+                  - getAmountBefore(expense.lastRefundId)));
+        }
+
+        // The other half of that check: the expense changes with this refund.
+        function isCountedIn(expenseId) {
+          let before = get(getPath(expenseId)).data;
+          let after = getAfter(getPath(expenseId)).data;
+          return after.lastRefundId == transactionId
+            && after.refundedInPaise != before.get('refundedInPaise', 0);
+        }
+
+        function isValidRefund(refund) {
+          let isSameAmount = resource != null
+            && resource.data.amountInPaise == refund.amountInPaise;
+          return hasExactly(refund, ['type', 'amountInPaise', 'date', 'month',
+              'note', 'refundOf', 'categoryId', 'accountId', 'createdAt',
+              'updatedAt'])
+            && hasValidAmountAndNote(refund)
+            && isText(refund.refundOf, 100)
+            && isText(refund.categoryId, 100)
+            && isAccountOrNull(refund, 'accountId')
+            && (resource == null || resource.data.refundOf == refund.refundOf)
+            && ((isSameAmount && resource.data.categoryId == refund.categoryId)
+              || (hasSameCategory(refund, getAfter(getPath(refund.refundOf)).data)
+                && (isSameAmount || isCountedIn(refund.refundOf))));
+        }
+
+        function hasSameCategory(refund, expense) {
+          return expense.type == 'expense'
+            && expense.categoryId == refund.categoryId;
+        }
+
+        function canDelete() {
+          return resource == null
+            || resource.data.type in ['income', 'transfer']
+            || (resource.data.type == 'expense'
+              && resource.data.get('refundedInPaise', 0) == 0)
+            || isDeletedAccount(uid)
+            || (resource.data.type == 'refund'
+              && isCountedIn(resource.data.refundOf));
+        }
+
         function isValidTransaction(transaction) {
-          return hasValidParts(transaction, ['date', 'month'])
+          return ((hasValidParts(transaction, ['date', 'month'])
+                && (transaction.type != 'expense'
+                  || hasRightRefunds(transaction)))
+              || (transaction.type == 'refund' && isValidRefund(transaction)))
             && transaction.date is string
             && transaction.date.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
             && countsInValidMonth(transaction);
         }
 
-        allow read, delete: if isVerifiedOwner(uid);
+        allow read: if isVerifiedOwner(uid);
+        allow delete: if isVerifiedOwner(uid) && canDelete();
         allow create, update: if canSave(uid)
           && isValidTransaction(request.resource.data)
           && (resource == null
@@ -355,7 +436,8 @@ service cloud.firestore {
             && (schedule.endDate == null || (isDate(schedule.endDate)
               && schedule.endDate >= schedule.startDate))
             && isDate(schedule.activeFrom)
-            && schedule.isActive is bool;
+            && schedule.isActive is bool
+            && !schedule.keys().hasAny(['refundedInPaise', 'lastRefundId']);
         }
 
         allow read, delete: if isVerifiedOwner(uid);

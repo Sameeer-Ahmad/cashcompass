@@ -15,7 +15,7 @@ export function ProgressBar({ fraction, className }: ProgressBarProps) {
           "h-full rounded-full transition-[width] duration-700 ease-out starting:w-0!",
           className,
         )}
-        style={{ width: `${Math.min(1, fraction) * 100}%` }}
+        style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%` }}
       />
     </div>
   );

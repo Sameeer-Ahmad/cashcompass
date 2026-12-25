@@ -1,6 +1,6 @@
 import type { Category, CategoryType } from "@/lib/categories";
 import { countDays, getFirstDay, getLastDay, getMonth } from "@/lib/dates";
-import type { Transaction } from "@/lib/transactions";
+import { getSpending, type Transaction } from "@/lib/transactions";
 
 export function getTotals(transactions: Transaction[], categories: Category[]) {
   const types = new Map(categories.map(({ id, type }) => [id, type]));
@@ -11,18 +11,22 @@ export function getTotals(transactions: Transaction[], categories: Category[]) {
     savings: 0,
   };
   let received = 0;
+  let refunded = 0;
 
   for (const transaction of transactions) {
     if (transaction.type === "income") received += transaction.amountInPaise;
     // An unknown category still counts, so the totals always add up.
-    else if (transaction.type === "expense")
+    else if (transaction.type !== "transfer")
       byType[types.get(transaction.categoryId) ?? "wants"] +=
-        transaction.amountInPaise;
+        getSpending(transaction);
+    if (transaction.type === "refund") refunded += transaction.amountInPaise;
   }
 
   const spent = byType.bills + byType.needs + byType.wants;
   const saved = byType.savings;
-  return { received, spent, saved, left: received - spent - saved, byType };
+  const left = received - spent - saved;
+  // What was spent already leaves out what came back.
+  return { received, spent, saved, left, refunded, byType };
 }
 
 export type Totals = ReturnType<typeof getTotals>;

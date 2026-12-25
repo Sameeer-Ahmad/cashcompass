@@ -15,10 +15,11 @@ const gap = 1;
 export function SpendingRing({ totals }: { totals: Totals }) {
   const [activeType, setActiveType] = useState<CategoryType>();
   const { byType } = totals;
-  const out = totals.spent + totals.saved;
+  // A type is below zero when more came back than was spent on it.
   const usedTypes = categoryTypeNames.filter((type) => byType[type] > 0);
+  const whole = usedTypes.reduce((sum, type) => sum + byType[type], 0);
 
-  if (out === 0)
+  if (whole === 0)
     return (
       <p className="text-muted">Add an expense to see where your money goes.</p>
     );
@@ -29,8 +30,8 @@ export function SpendingRing({ totals }: { totals: Totals }) {
       .reduce((sum, earlierType) => sum + byType[earlierType], 0);
     return {
       type,
-      start: (paiseBefore / out) * 100,
-      length: (byType[type] / out) * 100,
+      start: (paiseBefore / whole) * 100,
+      length: (byType[type] / whole) * 100,
     };
   });
 
@@ -69,7 +70,11 @@ export function SpendingRing({ totals }: { totals: Totals }) {
               {activeType ? categoryTypes[activeType].label : "Money out"}
             </span>
             <span className="font-semibold tabular-nums">
-              <Amount paise={activeType ? byType[activeType] : out} />
+              <Amount
+                paise={
+                  activeType ? byType[activeType] : totals.spent + totals.saved
+                }
+              />
             </span>
           </div>
         </div>
@@ -95,7 +100,7 @@ export function SpendingRing({ totals }: { totals: Totals }) {
                 <Amount paise={byType[type]} />
               </span>
               <span className="w-10 text-right font-semibold">
-                {formatPercent(byType[type], out)}
+                {formatPercent(Math.max(0, byType[type]), whole)}
               </span>
             </li>
           ))}

@@ -1,5 +1,5 @@
 import type { Category, CategoryType } from "@/lib/categories";
-import type { Transaction } from "@/lib/transactions";
+import { getSpending, type Transaction } from "@/lib/transactions";
 
 // A limit for one month only. null means no limit in that month.
 export type MonthLimit = {
@@ -46,10 +46,10 @@ export function getLimit(
 export function getSpentByCategory(transactions: Transaction[]) {
   const spent = new Map<string, number>();
   for (const transaction of transactions)
-    if (transaction.type === "expense")
+    if (transaction.type === "expense" || transaction.type === "refund")
       spent.set(
         transaction.categoryId,
-        (spent.get(transaction.categoryId) ?? 0) + transaction.amountInPaise,
+        (spent.get(transaction.categoryId) ?? 0) + getSpending(transaction),
       );
   return spent;
 }
