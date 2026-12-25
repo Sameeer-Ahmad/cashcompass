@@ -82,7 +82,7 @@ export function Overview({ choice, accountId }: OverviewProps) {
     <>
       <Card className="grid gap-5 tabular-nums">
         <h2 className="sr-only">{getPeriodLabel(period)}</h2>
-        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <dl className="flex flex-wrap gap-4">
           <Total label="Received" paise={totals.received} />
           <Total label="Spent" paise={totals.spent} />
           <Total label="Saved" paise={totals.saved} />
@@ -148,11 +148,11 @@ function Total({
   isBad?: boolean;
 }) {
   return (
-    <div className="min-w-0">
+    <div className="flex-1 basis-2/5 lg:basis-0">
       <dt className="text-sm text-muted">{label}</dt>
       <dd
         className={cn(
-          "text-xl font-bold tracking-tight wrap-anywhere proportional-nums lg:text-2xl xl:text-3xl",
+          "text-xl font-bold tracking-tight whitespace-nowrap proportional-nums lg:text-2xl xl:text-3xl",
           isBad && "text-danger",
         )}
       >

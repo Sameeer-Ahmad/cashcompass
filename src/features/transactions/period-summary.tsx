@@ -78,7 +78,7 @@ export function PeriodSummary({
   return (
     <Card className="grid content-start gap-5">
       <h2 className="sr-only">{getPeriodLabel(period)}</h2>
-      <dl className="grid grid-cols-3 gap-3">
+      <dl className="flex flex-wrap gap-x-3 gap-y-2">
         <Total label="Received" paise={totals.received} />
         <Total label="Spent" paise={totals.spent} />
         <Total label="Saved" paise={totals.saved} />
@@ -105,9 +105,9 @@ export function PeriodSummary({
 
 function Total({ label, paise }: { label: string; paise: number }) {
   return (
-    <div className="min-w-0">
+    <div className="flex-1 basis-1/4">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="font-bold tracking-tight wrap-anywhere sm:text-lg lg:text-2xl xl:text-3xl">
+      <dd className="font-bold tracking-tight whitespace-nowrap sm:text-lg lg:text-2xl xl:text-3xl">
         <Amount paise={paise} />
       </dd>
     </div>

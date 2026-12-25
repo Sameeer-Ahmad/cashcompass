@@ -106,8 +106,8 @@ export function BillStatusRow({
   // The amount and note can still be changed before it's saved.
   function addPayment() {
     const cards = getCardsToPay(bill, accounts);
-    // What was bought with a card in Accounts already counts, so paying it back
-    // is a transfer.
+    // What was bought with a card in Bank & cash already counts, so paying it
+    // back is a transfer.
     const paysCard = cards.length > 0 && accounts.filter(isActive).length > 1;
     const spendingKind = category?.type === "savings" ? "saved" : "spent";
     openNew({

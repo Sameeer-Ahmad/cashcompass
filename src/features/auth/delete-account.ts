@@ -10,22 +10,27 @@ import {
 } from "firebase/auth";
 import {
   collection,
+  connectFirestoreEmulator,
   doc,
-  getDocsFromServer,
+  getDocs,
+  getFirestore,
   limit,
   query,
   serverTimestamp,
   writeBatch,
-} from "firebase/firestore";
+} from "firebase/firestore/lite";
 import { signInApp, signInAuth } from "@/features/auth/sign-in";
-import { auth } from "@/lib/firebase";
-import { createDb, userCollections } from "@/lib/firestore";
+import { auth, isEmulatorMode } from "@/lib/firebase";
+import { userCollections } from "@/lib/firestore";
 
 const batchSize = 400;
 
 // Other tabs log out as soon as the profile is gone, and that logs out this one
 // too. The separate sign-in instance stays logged in until everything is deleted.
-const db = createDb(signInApp);
+// Without a live connection, each request either works or fails, so a bad network
+// can't leave this waiting forever.
+const db = getFirestore(signInApp);
+if (isEmulatorMode) connectFirestoreEmulator(db, "127.0.0.1", 8080);
 
 // firestore.rules only allows this right after they confirm who they are.
 export async function confirmIdentity(user: User, password?: string) {
@@ -42,13 +47,14 @@ export async function confirmIdentity(user: User, password?: string) {
 
 async function deleteCollection(uid: string, name: string) {
   const some = query(collection(db, "users", uid, name), limit(batchSize));
-  let items = await getDocsFromServer(some);
-  while (!items.empty) {
+  let count: number;
+  do {
+    const items = await getDocs(some);
+    count = items.size;
     const batch = writeBatch(db);
     for (const item of items.docs) batch.delete(item.ref);
     await batch.commit();
-    items = await getDocsFromServer(some);
-  }
+  } while (count === batchSize);
 }
 
 function clearDeviceData(uid: string) {
@@ -71,7 +77,9 @@ export async function deleteAccount() {
   });
   batch.delete(doc(db, "users", user.uid));
   await batch.commit();
-  for (const name of userCollections) await deleteCollection(user.uid, name);
+  await Promise.all(
+    userCollections.map((name) => deleteCollection(user.uid, name)),
+  );
   await deleteUser(user);
   await signOut(auth);
   clearDeviceData(user.uid);

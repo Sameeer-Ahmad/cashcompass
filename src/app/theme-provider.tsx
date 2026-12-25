@@ -1,28 +1,43 @@
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { ThemeContext, type Theme } from "@/hooks/use-theme";
 
 function isTheme(value?: string | null): value is Theme {
   return value === "light" || value === "dark";
 }
 
-// Follows the device until they pick one.
-function getFirstTheme(): Theme {
-  const { theme } = document.documentElement.dataset;
-  if (isTheme(theme)) return theme;
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+const deviceDark = matchMedia("(prefers-color-scheme: dark)");
+
+function watchDevice(onChange: () => void) {
+  deviceDark.addEventListener("change", onChange);
+  return () => deviceDark.removeEventListener("change", onChange);
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState(getFirstTheme);
+  // index.html already put the saved one here.
+  const [picked, setPicked] = useState(() => {
+    const { theme } = document.documentElement.dataset;
+    return isTheme(theme) ? theme : undefined;
+  });
+  const isDeviceDark = useSyncExternalStore(
+    watchDevice,
+    () => deviceDark.matches,
+  );
+  // Follows the device until they pick one.
+  const theme = picked ?? (isDeviceDark ? "dark" : "light");
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    if (picked) document.documentElement.dataset.theme = picked;
+  }, [picked]);
 
   useEffect(() => {
     function handleChangeInOtherTab(event: StorageEvent) {
       if (event.key === "theme" && isTheme(event.newValue))
-        setTheme(event.newValue);
+        setPicked(event.newValue);
     }
 
     window.addEventListener("storage", handleChangeInOtherTab);
@@ -30,7 +45,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   function changeTheme(newTheme: Theme) {
-    setTheme(newTheme);
+    setPicked(newTheme);
     try {
       localStorage.setItem("theme", newTheme);
     } catch {

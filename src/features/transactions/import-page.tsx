@@ -381,8 +381,8 @@ function ImportPage() {
             <p className="mt-1 text-muted wrap-anywhere">
               {result.unknownAccounts.join(", ")}. Their transactions are added
               without an account. To keep the account, add it in{" "}
-              <TextLink to="/accounts">Accounts</TextLink> with the same name
-              first.
+              <TextLink to="/accounts">Bank &amp; cash</TextLink> with the same
+              name first.
             </p>
           </SheetSection>
         )}

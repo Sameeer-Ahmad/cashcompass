@@ -41,6 +41,7 @@ function CategoriesPage() {
   const save = useSave();
   const [form, setForm] = useState<{ category?: Category }>();
   const [deleting, setDeleting] = useState<Category>();
+  const [moveMessage, setMoveMessage] = useState("");
   const archived = categories.filter(({ isArchived }) => isArchived);
 
   function change(id: string, changes: Partial<Category>) {
@@ -94,6 +95,7 @@ function CategoriesPage() {
       ),
       "We couldn't save the new order",
     );
+    setMoveMessage(`${group[from].name} is now ${to + 1} of ${group.length}`);
   }
 
   async function deleteCategory(category: Category) {
@@ -157,6 +159,7 @@ function CategoriesPage() {
           </Button>
         }
       />
+      <output className="sr-only">{moveMessage}</output>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {columns.map((types) => (
           <div
@@ -178,14 +181,15 @@ function CategoriesPage() {
             {archived.map((category) => (
               <li
                 key={category.id}
-                className="flex min-h-14 items-center gap-3"
+                className="flex min-h-14 flex-wrap items-center gap-x-3"
               >
                 <CategoryBadge name={category.icon} type={category.type} />
-                <span className="min-w-0 flex-1 wrap-anywhere font-medium">
+                <span className="min-w-0 flex-1 basis-20 wrap-anywhere font-medium">
                   {category.name}
                 </span>
                 <Button
                   variant="secondary"
+                  className="ml-auto"
                   aria-label={`Bring back ${category.name}`}
                   onClick={() => setArchived(category, false)}
                 >

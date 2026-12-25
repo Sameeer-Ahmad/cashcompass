@@ -1,6 +1,6 @@
 import { LineChart } from "@/components/charts/line-chart";
 import { addMonths, formatMonthName, formatShortDate } from "@/lib/dates";
-import { formatPercent } from "@/lib/money";
+import { formatChange } from "@/lib/money";
 
 type SpendingPaceProps = {
   month: string;
@@ -22,14 +22,14 @@ export function SpendingPace({ month, now, before }: SpendingPaceProps) {
     if (spentNow < 0) return "More came back than you spent this month.";
     if (spentBefore <= 0)
       return `There's nothing in ${lastMonthName} to compare with.`;
-    const change = formatPercent(Math.abs(spentNow - spentBefore), spentBefore);
-    if (change === "0%")
+    const change = formatChange(spentNow, spentBefore);
+    if (change === "Same")
       return `About the same as by this day in ${lastMonthName}.`;
     return (
       <>
         You've spent{" "}
         <strong className="font-semibold text-foreground">
-          {change} {spentNow > spentBefore ? "more" : "less"}
+          {change.toLowerCase()}
         </strong>{" "}
         than by this day in {lastMonthName}.
       </>

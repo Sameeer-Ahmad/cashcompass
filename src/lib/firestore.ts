@@ -1,4 +1,3 @@
-import type { FirebaseApp } from "firebase/app";
 import {
   collection,
   connectFirestoreEmulator,
@@ -16,19 +15,14 @@ import {
 } from "firebase/firestore";
 import { app, isEmulatorMode } from "@/lib/firebase";
 
-export function createDb(app: FirebaseApp) {
-  // Keeps what was loaded until the tab closes, so going back to a page only
-  // reads what changed.
-  const db = initializeFirestore(app, {
-    localCache: memoryLocalCache({
-      garbageCollector: memoryLruGarbageCollector(),
-    }),
-  });
-  if (isEmulatorMode) connectFirestoreEmulator(db, "127.0.0.1", 8080);
-  return db;
-}
-
-export const db = createDb(app);
+// Keeps what was loaded until the tab closes, so going back to a page only reads
+// what changed.
+export const db = initializeFirestore(app, {
+  localCache: memoryLocalCache({
+    garbageCollector: memoryLruGarbageCollector(),
+  }),
+});
+if (isEmulatorMode) connectFirestoreEmulator(db, "127.0.0.1", 8080);
 
 // Deleting an account empties all of these.
 export const userCollections = [
@@ -127,6 +121,8 @@ export function deleteItems(uid: string, items: Item[]) {
   return batch.commit();
 }
 
+const maxWaitMs = 10_000;
+
 export function listenToList<Item>(
   query: Query,
   onItems: (items: Item[]) => void,
@@ -134,7 +130,13 @@ export function listenToList<Item>(
 ) {
   let isComplete = false;
 
-  return onSnapshot(
+  // Firestore keeps trying without an error. If the answer still comes, the list
+  // is shown after all.
+  const timer = setTimeout(() => {
+    if (!isComplete) onError();
+  }, maxWaitMs);
+
+  const stop = onSnapshot(
     query,
     { includeMetadataChanges: true },
     (snapshot) => {
@@ -157,4 +159,9 @@ export function listenToList<Item>(
     },
     onError,
   );
+
+  return () => {
+    clearTimeout(timer);
+    stop();
+  };
 }
