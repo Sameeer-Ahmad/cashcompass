@@ -41,14 +41,12 @@ function DashboardPage() {
     if (overview.status === "loading") return <LoadingDashboard />;
     if (overview.status === "error") return <TransactionsError />;
 
-    const { transactions, nearbyTransactions, totals, plan, tips } = overview;
+    const { transactions, totals, plan, tips } = overview;
     if (transactions.length === 0)
       return (
         <>
           <EmptyMonth />
-          {month === thisMonth && (
-            <BillsReminder transactions={nearbyTransactions} />
-          )}
+          {month === thisMonth && <BillsReminder />}
         </>
       );
 
@@ -60,7 +58,7 @@ function DashboardPage() {
             <Card>
               <SectionTitle>For you</SectionTitle>
               <div className="grid gap-5">
-                <BillsReminder transactions={nearbyTransactions} />
+                <BillsReminder />
                 <TipList tips={tips.slice(0, 2)} />
               </div>
             </Card>

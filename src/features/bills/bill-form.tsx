@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from "react";
 import { CategoryOptions } from "@/components/category-options";
 import { AmountField } from "@/components/ui/amount-field";
 import { Button } from "@/components/ui/button";
+import { Choice, ChoiceGroup } from "@/components/ui/choice";
 import { CancelButton, Dialog, DialogForm } from "@/components/ui/dialog";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
@@ -10,7 +11,12 @@ import { closeDialog } from "@/hooks/use-modal";
 import { useMonth } from "@/hooks/use-month";
 import { useUserData } from "@/hooks/use-user-data";
 import { getNextRoundDates, type Bill, type BillDetails } from "@/lib/bills";
-import { formatShortDate, getDayOfMonth } from "@/lib/dates";
+import {
+  formatShortDate,
+  getDayInMonth,
+  getDayOfMonth,
+  getFirstDay,
+} from "@/lib/dates";
 import { getAmountError, paiseToText, rupeesToPaise } from "@/lib/money";
 import { maxNameLength } from "@/lib/text";
 
@@ -25,7 +31,7 @@ type BillFormProps = {
 };
 
 export function BillForm({ bill, onSave, onClose }: BillFormProps) {
-  const { today } = useMonth();
+  const { today, thisMonth } = useMonth();
   const { categories } = useUserData();
   const available = categories.filter(
     ({ id, isArchived }) => !isArchived || id === bill?.categoryId,
@@ -38,6 +44,9 @@ export function BillForm({ bill, onSave, onClose }: BillFormProps) {
   );
   const [billDay, setBillDay] = useState(bill?.billDay ?? null);
   const [dueDay, setDueDay] = useState(bill?.dueDay ?? getDayOfMonth(today));
+  const [startsThisMonth, setStartsThisMonth] = useState(
+    Boolean(bill && bill.addedOn <= getDayInMonth(thisMonth, bill.dueDay)),
+  );
   const [errors, setErrors] = useState<Errors>({});
   const formRef = useFocusFirstError(errors);
 
@@ -46,6 +55,14 @@ export function BillForm({ bill, onSave, onClose }: BillFormProps) {
   const name = typedName ?? category?.name ?? "";
   const amount = typedAmount ?? (usualAmount ? paiseToText(usualAmount) : "");
   const next = getNextRoundDates({ billDay, dueDay }, today);
+  const dueThisMonth = getDayInMonth(thisMonth, dueDay);
+  const isNew = !bill || bill.addedOn >= getFirstDay(thisMonth);
+  const canPickStart = isNew && dueThisMonth < today;
+
+  function getStart() {
+    if (canPickStart) return startsThisMonth ? getFirstDay(thisMonth) : today;
+    return bill?.addedOn ?? today;
+  }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,7 +82,7 @@ export function BillForm({ bill, onSave, onClose }: BillFormProps) {
       billDay,
       dueDay,
       isActive: bill?.isActive ?? true,
-      addedOn: bill?.addedOn ?? today,
+      addedOn: getStart(),
     });
     closeDialog(event.currentTarget);
   }
@@ -135,10 +152,30 @@ export function BillForm({ bill, onSave, onClose }: BillFormProps) {
             ))}
           </SelectField>
         </div>
-        <output className="block text-sm text-muted">
+        {canPickStart && (
+          <ChoiceGroup
+            label="Which bill comes first?"
+            hint={`Pick ${formatShortDate(dueThisMonth)} if you still have to pay it.`}
+            className="grid grid-cols-2"
+          >
+            {[next.dueDate, dueThisMonth].map((dueDate) => (
+              <Choice
+                key={dueDate}
+                name="first-bill"
+                checked={startsThisMonth === (dueDate === dueThisMonth)}
+                onChange={() => setStartsThisMonth(dueDate === dueThisMonth)}
+              >
+                Due on {formatShortDate(dueDate)}
+              </Choice>
+            ))}
+          </ChoiceGroup>
+        )}
+        <output className="block text-sm text-muted empty:hidden">
           {next.billDate &&
             `The bill from ${formatShortDate(next.billDate)} is due on ${formatShortDate(next.dueDate)}.`}
-          {!next.billDate && `Next due on ${formatShortDate(next.dueDate)}.`}
+          {!next.billDate &&
+            !canPickStart &&
+            `Next due on ${formatShortDate(next.dueDate)}.`}
           {(dueDay > 28 || (billDay ?? 0) > 28) &&
             " Shorter months use their last day."}
         </output>

@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { BillLink } from "@/lib/bill-payments";
 import type { Transaction, TransactionKind } from "@/lib/transactions";
 
 export type NewTransaction = {
@@ -9,6 +10,7 @@ export type NewTransaction = {
   month?: string;
   categoryId?: string;
   goalId?: string;
+  billLink?: BillLink;
   note?: string;
 };
 
