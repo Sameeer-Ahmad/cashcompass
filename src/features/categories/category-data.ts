@@ -20,16 +20,20 @@ export function saveCategoryOrder(uid: string, categories: Category[]) {
   return batch.commit();
 }
 
-// Past transactions need their category, so only an unused one is deleted.
+// Transactions need their category, so only an unused one is deleted.
 export async function deleteUnusedCategory(uid: string, id: string) {
-  const uses = await getDocsFromServer(
-    query(
-      getUserCollection(uid, "transactions"),
-      where("categoryId", "==", id),
-      limit(1),
+  const uses = await Promise.all(
+    (["transactions", "scheduledTransactions"] as const).map((name) =>
+      getDocsFromServer(
+        query(
+          getUserCollection(uid, name),
+          where("categoryId", "==", id),
+          limit(1),
+        ),
+      ),
     ),
   );
-  if (!uses.empty) return false;
+  if (uses.some(({ empty }) => !empty)) return false;
   await deleteItem(uid, "categories", id);
   return true;
 }

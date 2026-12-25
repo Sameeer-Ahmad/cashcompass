@@ -4,8 +4,7 @@ import { useMonth } from "@/hooks/use-month";
 import { useSave } from "@/hooks/use-save";
 import { useToast } from "@/hooks/use-toast";
 import { useUserData } from "@/hooks/use-user-data";
-import { getBillPayment, type BillLink } from "@/lib/bill-payments";
-import { isActive, type Account } from "@/lib/accounts";
+import { hasOpenAccounts, type Account } from "@/lib/accounts";
 import { formatMonth } from "@/lib/dates";
 import {
   createItems,
@@ -15,6 +14,7 @@ import {
   updateItems,
 } from "@/lib/firestore";
 import { formatCount } from "@/lib/text";
+import { getLinkRecord, type TransactionLink } from "@/lib/transaction-links";
 import {
   getTransactionTitle,
   type Transaction,
@@ -28,7 +28,8 @@ function getDetails(transaction: Transaction): TransactionDetails {
 
 export function useTransactionActions() {
   const { uid } = useUser();
-  const { categories, goals, billPayments, accounts } = useUserData();
+  const { categories, goals, billPayments, accounts, occurrences } =
+    useUserData();
   const { month } = useMonth();
   const showToast = useToast();
   const save = useSave();
@@ -37,16 +38,16 @@ export function useTransactionActions() {
   function create(
     id: string,
     details: TransactionDetails,
-    links: BillLink[] = [],
+    links: TransactionLink[] = [],
   ) {
     const change = createItems(uid, [
       { name: "transactions", id, details },
-      ...links.map((link) => getBillPayment(link, id)),
+      ...links.map((link) => getLinkRecord(link, id)),
     ]);
     save(
       change,
       links.length > 0
-        ? "We couldn't save that payment. The bill may already be paid."
+        ? "We couldn't save that. It may already be paid or added."
         : "We couldn't save that transaction",
     );
     return change;
@@ -59,22 +60,13 @@ export function useTransactionActions() {
     );
   }
 
-  function remove(id: string, links: BillLink[] = []) {
+  function remove(id: string, links: TransactionLink[] = []) {
     save(
       deleteItems(uid, [
         { name: "transactions", id },
-        ...links.map((link) => getBillPayment(link, id)),
+        ...links.map((link) => getLinkRecord(link, id)),
       ]),
       "We couldn't delete that transaction",
-    );
-  }
-
-  // firestore.rules doesn't let a transfer start using an archived account.
-  function canPutBack(transaction: Transaction) {
-    if (transaction.type !== "transfer") return true;
-    const { accountId, toAccountId } = transaction;
-    return [accountId, toAccountId].every((id) =>
-      accounts.some((account) => account.id === id && isActive(account)),
     );
   }
 
@@ -96,10 +88,9 @@ export function useTransactionActions() {
   }
 
   return {
-    canPutBack,
-    addTransaction(details: TransactionDetails, billLink?: BillLink) {
+    addTransaction(details: TransactionDetails, link?: TransactionLink) {
       const id = getNewId(uid, "transactions");
-      const links = billLink && [billLink];
+      const links = link && [link];
       let isSaved = true;
       create(id, details, links).catch(() => {
         isSaved = false;
@@ -120,7 +111,7 @@ export function useTransactionActions() {
       showToast({
         message: "Changes saved",
         description: getNote(details),
-        action: canPutBack(transaction)
+        action: hasOpenAccounts(transaction, accounts)
           ? {
               label: "Undo",
               onSelect: () => update(transaction.id, getDetails(transaction)),
@@ -144,13 +135,20 @@ export function useTransactionActions() {
     },
     removeTransaction(transaction: Transaction) {
       const details = getDetails(transaction);
-      const links = billPayments
-        .filter(({ transactionId }) => transactionId === transaction.id)
-        .map(({ billId, billMonth }) => ({ billId, billMonth }));
+      const isLinked = (link: { transactionId: string | null }) =>
+        link.transactionId === transaction.id;
+      const links = [
+        ...billPayments
+          .filter(isLinked)
+          .map(({ billId, billMonth }) => ({ billId, billMonth })),
+        ...occurrences
+          .filter(isLinked)
+          .map(({ scheduleId, date }) => ({ scheduleId, date })),
+      ];
       remove(transaction.id, links);
       showToast({
         message: `Deleted: ${describe(details)}`,
-        action: canPutBack(transaction)
+        action: hasOpenAccounts(transaction, accounts)
           ? {
               label: "Undo",
               onSelect: () => void create(transaction.id, details, links),

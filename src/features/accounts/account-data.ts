@@ -4,12 +4,10 @@ import { deleteItem, getUserCollection } from "@/lib/firestore";
 // Its transactions need it, so only an unused account is deleted.
 export async function deleteUnusedAccount(uid: string, id: string) {
   const uses = await Promise.all(
-    ["accountId", "toAccountId"].map((field) =>
-      getDocsFromServer(
-        query(
-          getUserCollection(uid, "transactions"),
-          where(field, "==", id),
-          limit(1),
+    (["transactions", "scheduledTransactions"] as const).flatMap((name) =>
+      ["accountId", "toAccountId"].map((field) =>
+        getDocsFromServer(
+          query(getUserCollection(uid, name), where(field, "==", id), limit(1)),
         ),
       ),
     ),

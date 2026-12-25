@@ -91,6 +91,10 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/features/bills/bills-page"),
               },
               {
+                path: "/scheduled",
+                lazy: () => import("@/features/schedules/schedules-page"),
+              },
+              {
                 path: "/reports",
                 lazy: () => import("@/features/reports/reports-page"),
               },

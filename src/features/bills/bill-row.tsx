@@ -117,7 +117,7 @@ export function BillStatusRow({
       date: getPayDate(dueDate, today),
       categoryId: bill.categoryId,
       note: bill.name === category?.name ? "" : bill.name,
-      billLink: { billId: bill.id, billMonth: getMonth(dueDate) },
+      link: { billId: bill.id, billMonth: getMonth(dueDate) },
     });
   }
 

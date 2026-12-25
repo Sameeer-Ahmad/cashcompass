@@ -169,8 +169,9 @@ export function DatePicker({
 // The same calendar behind a button that looks like a form field.
 export function DateField({
   label,
+  error,
   ...props
-}: Omit<DatePickerProps, "className" | "children">) {
+}: Omit<DatePickerProps, "className" | "children"> & { error?: string }) {
   return (
     <div className="grid gap-1.5">
       <span aria-hidden className="text-sm font-medium">
@@ -184,6 +185,11 @@ export function DateField({
         {formatDate(props.value)}
         <CalendarDays className="size-4 text-muted" aria-hidden />
       </DatePicker>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

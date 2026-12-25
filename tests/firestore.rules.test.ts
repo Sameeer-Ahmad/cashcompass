@@ -296,6 +296,23 @@ const validItems = {
     archivedOn: null,
     ...times,
   },
+  scheduledTransactions: {
+    type: "expense",
+    name: "Music",
+    amountInPaise: 11_900,
+    frequency: "monthly",
+    startDate: "2026-12-31",
+    endDate: null,
+    activeFrom: "2026-12-31",
+    isActive: true,
+    note: "",
+    categoryId: "subscriptions",
+    paymentMethodId: "upi",
+    goalId: null,
+    accountId: null,
+    toAccountId: null,
+    ...times,
+  },
 };
 
 function itemAs(
@@ -507,6 +524,18 @@ const invalidItems = {
     "a long description": { description: "a".repeat(201) },
     "archived as true": { archivedOn: true },
   },
+  scheduledTransactions: {
+    "a blank name": { name: "" },
+    "no amount": { amountInPaise: 0 },
+    "an unknown frequency": { frequency: "hourly" },
+    "a start that doesn't exist": { startDate: "2026-02-31" },
+    "an end before the start": { endDate: "2026-12-30" },
+    "an end that doesn't exist": { endDate: "2027-02-30" },
+    "no active date": { activeFrom: null },
+    "paused as text": { isActive: "no" },
+    "an account that isn't theirs": { accountId: "missing" },
+    "an income source": { source: "salary" },
+  },
 };
 
 for (const [name, cases] of Object.entries(invalidItems)) {
@@ -689,70 +718,107 @@ test("older transactions can still change, and get an account", async () => {
   );
 });
 
-const billPayment = {
-  billId: "rent",
-  billMonth: "2026-12",
-  transactionId: "one",
-  ...times,
+// Each of these is one paid bill or one confirmed date, so it's never replaced.
+const claims = {
+  billPayments: {
+    id: "rent_2026-12",
+    item: {
+      billId: "rent",
+      billMonth: "2026-12",
+      transactionId: "one",
+      ...times,
+    },
+    invalid: {
+      "another bill than its id": { billId: "internet" },
+      "another month than its id": { billMonth: "2027-01" },
+      "no transaction": { transactionId: "" },
+      "an unknown field": { amountInPaise: 100 },
+      "a made-up creation time": { createdAt: longAgo },
+    },
+  },
+  occurrences: {
+    id: "salary_2026-12-01",
+    item: {
+      scheduleId: "salary",
+      date: "2026-12-01",
+      status: "done",
+      transactionId: "one",
+      ...times,
+    },
+    invalid: {
+      "another schedule than its id": { scheduleId: "rent" },
+      "another date than its id": { date: "2026-12-02" },
+      "an unknown status": { status: "paid" },
+      "no transaction": { transactionId: null },
+      "a transaction when it's skipped": { status: "skipped" },
+      "an unknown field": { amountInPaise: 100 },
+      "a made-up creation time": { createdAt: longAgo },
+    },
+  },
 };
 
-function billPaymentAs(uid: string | null, options?: AccessOptions) {
-  return doc(profileAs(uid, options), "billPayments", "rent_2026-12");
+for (const [name, { id, item, invalid }] of Object.entries(claims)) {
+  const claimAs = (uid: string | null, options?: AccessOptions) =>
+    doc(profileAs(uid, options), name, id);
+
+  test(`${name} can only be added once`, async () => {
+    const uid = randomUUID();
+    const claim = claimAs(uid);
+    await assertSucceeds(setDoc(claim, item));
+    await assertSucceeds(getDocs(claim.parent));
+
+    const second = { ...item, transactionId: "two" };
+    await assertFails(setDoc(claim, second));
+    await assertFails(updateDoc(claim, { transactionId: "two" }));
+
+    const batch = writeBatch(claim.firestore);
+    const transaction = doc(claim.firestore, `users/${uid}/transactions/two`);
+    batch.set(transaction, expense);
+    batch.set(claim, second);
+    await assertFails(batch.commit());
+    assert.equal((await getDoc(transaction)).exists(), false);
+
+    await assertSucceeds(deleteDoc(claim));
+    await assertSucceeds(setDoc(claim, second));
+  });
+
+  test(`nobody else can read or change ${name}`, async () => {
+    const uid = randomUUID();
+    await assertSucceeds(setDoc(claimAs(uid), item));
+    for (const stranger of [
+      claimAs(randomUUID(), { of: uid }),
+      claimAs(null, { of: uid }),
+      claimAs(uid, { emailVerified: false }),
+    ]) {
+      await assertFails(getDoc(stranger));
+      await assertFails(getDocs(stranger.parent));
+      await assertFails(deleteDoc(stranger));
+    }
+    for (const stranger of [
+      claimAs(randomUUID(), { of: randomUUID() }),
+      claimAs(null, { of: randomUUID() }),
+      claimAs(randomUUID(), { emailVerified: false }),
+    ])
+      await assertFails(setDoc(stranger, item));
+  });
+
+  for (const [problem, fields] of Object.entries(invalid))
+    test(`${name} can't have ${problem}`, async () => {
+      await assertFails(setDoc(claimAs(randomUUID()), { ...item, ...fields }));
+    });
 }
 
-test("a bill can only be paid once a month", async () => {
-  const uid = randomUUID();
-  const paid = billPaymentAs(uid);
-  await assertSucceeds(setDoc(paid, billPayment));
-  await assertSucceeds(getDocs(paid.parent));
-
-  const second = { ...billPayment, transactionId: "two" };
-  await assertFails(setDoc(paid, second));
-  await assertFails(updateDoc(paid, { transactionId: "two" }));
-
-  const batch = writeBatch(paid.firestore);
-  const transaction = doc(paid.firestore, `users/${uid}/transactions/two`);
-  batch.set(transaction, expense);
-  batch.set(paid, second);
-  await assertFails(batch.commit());
-  assert.equal((await getDoc(transaction)).exists(), false);
-
-  await assertSucceeds(deleteDoc(paid));
-  await assertSucceeds(setDoc(paid, second));
+test("a skipped date has no transaction", async () => {
+  await assertSucceeds(
+    setDoc(doc(profileAs(randomUUID()), "occurrences", "rent_2026-12-05"), {
+      scheduleId: "rent",
+      date: "2026-12-05",
+      status: "skipped",
+      transactionId: null,
+      ...times,
+    }),
+  );
 });
-
-test("nobody else can read or change bill payments", async () => {
-  const uid = randomUUID();
-  await assertSucceeds(setDoc(billPaymentAs(uid), billPayment));
-  for (const stranger of [
-    billPaymentAs(randomUUID(), { of: uid }),
-    billPaymentAs(null, { of: uid }),
-    billPaymentAs(uid, { emailVerified: false }),
-  ]) {
-    await assertFails(getDoc(stranger));
-    await assertFails(getDocs(stranger.parent));
-    await assertFails(deleteDoc(stranger));
-  }
-  for (const stranger of [
-    billPaymentAs(randomUUID(), { of: randomUUID() }),
-    billPaymentAs(null, { of: randomUUID() }),
-    billPaymentAs(randomUUID(), { emailVerified: false }),
-  ])
-    await assertFails(setDoc(stranger, billPayment));
-});
-
-for (const [problem, fields] of Object.entries({
-  "another bill than its id": { billId: "internet" },
-  "another month than its id": { billMonth: "2027-01" },
-  "no transaction": { transactionId: "" },
-  "an unknown field": { amountInPaise: 100 },
-  "a made-up creation time": { createdAt: longAgo },
-}))
-  test(`bill payments can't have ${problem}`, async () => {
-    await assertFails(
-      setDoc(billPaymentAs(randomUUID()), { ...billPayment, ...fields }),
-    );
-  });
 
 test("only a salary from the 20th can count in the next month", async () => {
   const add = (fields: object) =>

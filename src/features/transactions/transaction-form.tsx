@@ -5,7 +5,7 @@ import { AmountField } from "@/components/ui/amount-field";
 import { Button } from "@/components/ui/button";
 import { Choice, ChoiceGroup } from "@/components/ui/choice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { DialogForm } from "@/components/ui/dialog";
+import { CancelButton, DialogForm } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TextField } from "@/components/ui/text-field";
 import { CategoryPicker } from "@/features/transactions/category-picker";
@@ -34,9 +34,11 @@ import {
 } from "@/lib/dates";
 import { getAmountError, paiseToText, rupeesToPaise } from "@/lib/money";
 import { getLatestPayday, getSalaryMonth, lateSalaryDay } from "@/lib/payday";
+import { isClosed } from "@/lib/schedules";
 import {
   incomeSources,
   isSameTransaction,
+  maxNoteLength,
   type IncomeSource,
   type Transaction,
   type TransactionDetails,
@@ -69,9 +71,6 @@ const kinds = {
     accountLabel: "From",
   },
 };
-
-// firestore.rules checks the same limit.
-const maxNoteLength = 200;
 
 const editedKinds = {
   expense: "spent",
@@ -138,8 +137,15 @@ export function TransactionForm({
   onDelete,
 }: TransactionFormProps) {
   const { uid } = useUser();
-  const { profile, categories, paymentMethods, billPayments, accounts } =
-    useUserData();
+  const {
+    profile,
+    categories,
+    paymentMethods,
+    bills,
+    billPayments,
+    accounts,
+    occurrences,
+  } = useUserData();
   const { payday, cardMode, weekStart } = profile;
   const { addTransaction, changeTransaction } = useTransactionActions();
   const { isHidden, formatExactAmount } = useAmounts();
@@ -152,16 +158,20 @@ export function TransactionForm({
     to: addMonths(thisMonth, 1),
   });
 
-  const [billLink, setBillLink] = useState(start.billLink);
-  const isBillPaid = billPayments.some(
-    ({ billId, billMonth }) =>
-      billId === billLink?.billId && billMonth === billLink.billMonth,
-  );
+  const [link, setLink] = useState(start.link);
+  const scheduledDate = link && "scheduleId" in link ? link : undefined;
+  const isBillPaid =
+    link !== undefined &&
+    "billId" in link &&
+    billPayments.some(
+      ({ billId, billMonth }) =>
+        billId === link.billId && billMonth === link.billMonth,
+    );
 
+  const startCategoryId =
+    transaction?.type === "expense" ? transaction.categoryId : start.categoryId;
   const available = categories.filter(
-    ({ id, isArchived }) =>
-      !isArchived ||
-      (transaction?.type === "expense" && transaction.categoryId === id),
+    ({ id, isArchived }) => !isArchived || id === startCategoryId,
   );
   const savingsCategories = available.filter(({ type }) => type === "savings");
 
@@ -187,7 +197,8 @@ export function TransactionForm({
 
   const [values, setValues] = useState((): Values => {
     const { kind = "spent", amountInPaise, date = today } = start;
-    const lastMethodId = readLastUsed("payment-method", uid);
+    const lastMethodId =
+      start.paymentMethodId ?? readLastUsed("payment-method", uid);
     const lastMethod = paymentMethods.find(({ id }) => id === lastMethodId);
     const paymentMethodId = (lastMethod ?? paymentMethods[0]).id;
     const newValues: Values = {
@@ -195,11 +206,14 @@ export function TransactionForm({
       amount: amountInPaise ? paiseToText(amountInPaise) : "",
       date,
       month: start.month ?? getSalaryMonth(date, payday),
-      source: "salary",
+      source: start.source ?? "salary",
       categoryId: start.categoryId ?? getFirstCategoryId(kind),
       paymentMethodId,
       goalId: start.goalId ?? null,
-      accountId: start.accountId ?? getUsualAccountId(kind, paymentMethodId),
+      accountId:
+        start.accountId === undefined
+          ? getUsualAccountId(kind, paymentMethodId)
+          : start.accountId,
       toAccountId: start.toAccountId ?? null,
       note: start.note ?? "",
     };
@@ -213,7 +227,7 @@ export function TransactionForm({
     };
   });
   const [hasPickedAccount, setHasPickedAccount] = useState(
-    Boolean(transaction ?? start.accountId),
+    Boolean(transaction) || start.accountId !== undefined,
   );
   const [errors, setErrors] = useState<Errors>({});
   const [lastAdded, setLastAdded] = useState<Toast>();
@@ -264,9 +278,10 @@ export function TransactionForm({
     ({ id }) => id !== accountId,
   );
   const toAccountId = getToAccountId();
-  const shortcutDate = isIncome
+  const usualDate = isIncome
     ? getLatestPayday(today, payday)
     : addDays(today, -1);
+  const shortcutDate = scheduledDate?.date ?? usualDate;
   const amountInPaise = rupeesToPaise(values.amount);
 
   function getToAccountId() {
@@ -315,7 +330,16 @@ export function TransactionForm({
   }
 
   function getWarning(details: TransactionDetails) {
-    if (isBillPaid && !isIncome) return "billPaid";
+    const isScheduledBill =
+      scheduledDate &&
+      details.type === "expense" &&
+      billPayments.some(
+        ({ billId, billMonth }) =>
+          billMonth === details.month &&
+          bills.find(({ id }) => id === billId)?.categoryId ===
+            details.categoryId,
+      );
+    if ((isBillPaid && !isIncome) || isScheduledBill) return "billPaid";
 
     const isRepeat =
       !transaction &&
@@ -343,6 +367,16 @@ export function TransactionForm({
     setErrors(found);
     if (Object.values(found).some(Boolean) || !amountInPaise) return;
 
+    if (scheduledDate && isClosed(occurrences, scheduledDate)) {
+      showToast({
+        tone: "error",
+        message: "This date is already added or skipped",
+        description: "It was done in another tab or on another device.",
+      });
+      closeDialog(formRef.current);
+      return;
+    }
+
     const details = getDetails(amountInPaise);
     const type = getWarning(details);
     if (type) setWarning({ type, details, addAnother });
@@ -365,8 +399,8 @@ export function TransactionForm({
       return;
     }
 
-    const paysBill = !isIncome && !isBillPaid;
-    const added = addTransaction(details, paysBill ? billLink : undefined);
+    const canLink = scheduledDate ?? (!isIncome && !isBillPaid);
+    const added = addTransaction(details, canLink ? link : undefined);
     if (!addAnother) {
       showToast(added);
       closeDialog(formRef.current);
@@ -374,7 +408,7 @@ export function TransactionForm({
     }
 
     setLastAdded(added);
-    setBillLink(undefined);
+    setLink(undefined);
     change({
       amount: "",
       note: "",
@@ -401,7 +435,7 @@ export function TransactionForm({
         onSubmit={handleSubmit}
         footer={
           <>
-            {transaction ? (
+            {transaction && (
               <Button
                 variant="secondary"
                 className="text-danger"
@@ -409,7 +443,9 @@ export function TransactionForm({
               >
                 Delete
               </Button>
-            ) : (
+            )}
+            {scheduledDate && <CancelButton />}
+            {!transaction && !scheduledDate && (
               <Button
                 variant="secondary"
                 onClick={() => submit(true)}
@@ -448,7 +484,7 @@ export function TransactionForm({
           )}
         </output>
 
-        {!transaction && (
+        {!transaction && !scheduledDate && (
           <ChoiceGroup
             label="What are you adding?"
             hideLabel

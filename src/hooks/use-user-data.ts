@@ -5,6 +5,7 @@ import type { Bill } from "@/lib/bills";
 import type { Category } from "@/lib/categories";
 import type { Goal } from "@/lib/goals";
 import type { Profile } from "@/lib/profile";
+import type { OccurrenceRecord, Schedule } from "@/lib/schedules";
 import type { PaymentMethod } from "@/lib/transactions";
 
 export type UserData = {
@@ -15,6 +16,9 @@ export type UserData = {
   bills: Bill[];
   billPayments: BillPayment[];
   accounts: Account[];
+  schedules: Schedule[];
+  // The confirmed and skipped dates of the last 12 months.
+  occurrences: OccurrenceRecord[];
 };
 
 export const UserDataContext = createContext<UserData | null>(null);

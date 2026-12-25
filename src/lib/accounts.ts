@@ -71,6 +71,19 @@ export function isActive({ archivedOn }: Account) {
   return archivedOn === null;
 }
 
+// firestore.rules doesn't let a transfer start using an archived account.
+export function hasOpenAccounts(
+  details: Pick<TransactionDetails, "type" | "accountId"> & {
+    toAccountId?: string | null;
+  },
+  accounts: Account[],
+) {
+  if (details.type !== "transfer") return true;
+  return [details.accountId, details.toAccountId].every((id) =>
+    accounts.some((account) => account.id === id && isActive(account)),
+  );
+}
+
 export function getTrackedCards(accounts: Account[]) {
   return accounts.filter(
     (account) => account.type === "card" && isActive(account),
