@@ -65,7 +65,7 @@ export function MoneyLeft({ totals }: { totals: Totals }) {
               style={{ width: getWidth(saved) }}
             />
           </div>
-          <dl className="mt-4 grid grid-cols-3 gap-3">
+          <dl className="mt-4 flex flex-wrap gap-x-3 gap-y-2">
             <Part label="Received" paise={received} />
             <Part label="Spent" paise={spent} dotClass="bg-hero-foreground" />
             <Part label="Saved" paise={saved} dotClass="bg-hero-accent" />
@@ -100,14 +100,14 @@ function Part({
   dotClass?: string;
 }) {
   return (
-    <div className="min-w-0">
+    <div className="flex-1 basis-1/4">
       <dt className="flex items-center gap-1.5 text-sm text-hero-muted">
         {dotClass && (
           <span className={cn("size-2 rounded-full", dotClass)} aria-hidden />
         )}
         {label}
       </dt>
-      <dd className="font-semibold wrap-anywhere md:text-lg">
+      <dd className="font-semibold whitespace-nowrap md:text-lg">
         <Amount paise={paise} />
       </dd>
     </div>

@@ -78,15 +78,18 @@ export function Comparison({
             Counted up to {formatShortDate(comparedUntil)}, to be fair.
           </p>
         )}
-        <dl className="grid grid-cols-3 gap-3 tabular-nums">
+        <dl className="flex flex-wrap gap-x-3 gap-y-2 tabular-nums">
           {(["received", "spent", "saved"] as const).map((name) => (
-            <div key={name} className="min-w-0">
+            <div key={name} className="flex-1 basis-1/4">
               <dt className="text-sm text-muted capitalize">{name}</dt>
               <dd className="font-semibold">
                 {formatChange(totalsNow[name], totalsBefore[name])}
               </dd>
-              <dd className="text-sm text-muted wrap-anywhere">
-                <Amount paise={totalsBefore[name]} /> before
+              <dd className="text-sm text-muted">
+                <span className="whitespace-nowrap">
+                  <Amount paise={totalsBefore[name]} />
+                </span>{" "}
+                before
               </dd>
             </div>
           ))}

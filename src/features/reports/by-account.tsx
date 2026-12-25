@@ -22,7 +22,7 @@ type ByAccountProps = {
 };
 
 const columnsClass =
-  "grid grid-cols-3 gap-x-3 gap-y-2 lg:grid-cols-[minmax(0,1fr)_repeat(3,8rem)_1rem]";
+  "grid gap-x-3 gap-y-2 lg:grid-cols-[minmax(0,1fr)_repeat(3,8rem)_1rem]";
 
 export function ByAccount({
   accounts,
@@ -96,7 +96,7 @@ export function ByAccount({
       </ul>
       {!accountId && (
         <div className={cn(columnsClass, "border-t border-border-strong pt-3")}>
-          <span className="font-semibold max-lg:col-span-3">Everything</span>
+          <span className="font-semibold">Everything</span>
           <Amounts
             totals={getTotals(transactions, categories)}
             className="font-semibold"
@@ -126,7 +126,7 @@ function Row({ name, badge, totals, to, state }: RowProps) {
           "-mx-2 items-center rounded-lg px-2 py-3 hover:bg-foreground/5",
         )}
       >
-        <span className="flex min-w-0 items-center gap-3 max-lg:col-span-3">
+        <span className="flex min-w-0 items-center gap-3">
           {badge}
           <span className="min-w-0 flex-1 wrap-anywhere font-medium">
             {name}
@@ -147,14 +147,22 @@ function Amounts({
   totals: Totals;
   className?: string;
 }) {
-  return (["received", "spent", "saved"] as const).map((name) => (
-    <span key={name} className={cn("min-w-0 lg:text-right", className)}>
+  const amounts = (["received", "spent", "saved"] as const).map((name) => (
+    <span
+      key={name}
+      className={cn("flex-1 basis-1/4 lg:text-right", className)}
+    >
       <span className="block text-xs font-normal text-muted capitalize lg:sr-only">
         {name}
       </span>{" "}
-      <span className="wrap-anywhere">
+      <span className="whitespace-nowrap">
         <Amount paise={totals[name]} />
       </span>
     </span>
   ));
+  return (
+    <span className="flex flex-wrap gap-x-3 gap-y-2 lg:contents">
+      {amounts}
+    </span>
+  );
 }

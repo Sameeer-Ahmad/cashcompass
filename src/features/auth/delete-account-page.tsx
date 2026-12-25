@@ -10,6 +10,7 @@ import { TextField } from "@/components/ui/text-field";
 import { TextLink } from "@/components/ui/text-link";
 import { getAuthErrors } from "@/features/auth/auth-errors";
 import { confirmIdentity, deleteAccount } from "@/features/auth/delete-account";
+import { signInAuth } from "@/features/auth/sign-in";
 import { useAuth } from "@/hooks/use-auth";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { getTryAgainText } from "@/lib/text";
@@ -54,13 +55,15 @@ function DeleteAccountPage() {
       </>
     );
 
-  if (progress !== "deleting") {
+  if (progress === "asking") {
     if (authState.status === "loading") return <LoadingPage />;
     if (!("user" in authState) || authState.status === "unverified")
       return <Navigate to="/login" replace />;
   }
 
-  const user = "user" in authState ? authState.user : undefined;
+  // Another tab logs this one out on the way, so finishing uses the login that is
+  // kept for deleting.
+  const user = "user" in authState ? authState.user : signInAuth.currentUser;
   const hasPassword = user?.providerData.some(
     ({ providerId }) => providerId === "password",
   );
@@ -88,7 +91,7 @@ function DeleteAccountPage() {
       await confirmIdentity(user, hasPassword ? password : undefined);
     } catch (error) {
       setErrors(getIdentityErrors(error));
-      setProgress("asking");
+      setProgress(progress);
       return;
     }
     try {

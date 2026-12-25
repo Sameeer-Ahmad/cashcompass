@@ -863,6 +863,72 @@ for (const [problem, fields] of Object.entries({
     await assertFails(changeRefund(uid, "one", item, item.amountInPaise));
   });
 
+test("an expense's total only counts its own refunds", async () => {
+  const uid = randomUUID();
+  const { parent } = itemAs(uid, "transactions");
+  const counted = { refundedInPaise: 1_000, updatedAt: serverTimestamp() };
+  const countAs = (id: string, item: object) => {
+    const batch = writeBatch(parent.firestore);
+    batch.set(doc(parent, id), { ...item, amountInPaise: 1_000 });
+    batch.update(doc(parent, "expense"), { ...counted, lastRefundId: id });
+    return batch.commit();
+  };
+  await addExpense(uid);
+  await assertFails(countAs("salary", income));
+  await assertFails(countAs("lunch", expense));
+  await assertFails(
+    setDoc(doc(parent, "self"), {
+      ...expense,
+      amountInPaise: 1_000,
+      refundedInPaise: 1_000,
+      lastRefundId: "self",
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(parent, "expense"), {
+      lastRefundId: { anything: true },
+      updatedAt: serverTimestamp(),
+    }),
+  );
+
+  // A refund of one expense doesn't count for another one too.
+  await assertSucceeds(setDoc(doc(parent, "other"), expense));
+  const batch = writeBatch(parent.firestore);
+  batch.set(doc(parent, "one"), refund);
+  for (const id of ["expense", "other"])
+    batch.update(doc(parent, id), { ...counted, lastRefundId: "one" });
+  await assertFails(batch.commit());
+  await assertSucceeds(changeRefund(uid, "one", refund, 1_000));
+});
+
+test("refunds saved at the same moment stay within the expense", async () => {
+  const uid = randomUUID();
+  const { parent } = itemAs(uid, "transactions");
+  const getTotal = async () =>
+    (await getDoc(doc(parent, "expense"))).data()!.refundedInPaise;
+  const countSaved = async (changes: Promise<void>[]) =>
+    (await Promise.allSettled(changes)).filter(
+      ({ status }) => status === "fulfilled",
+    ).length;
+  const ids = ["one", "two", "three", "four", "five"];
+  await addExpense(uid);
+
+  // Each has its own connection, like tabs and devices do.
+  const saved = await countSaved(
+    ids.map((id) => changeRefund(uid, id, refund, 1_000)),
+  );
+  assert.equal(saved, 3);
+  assert.equal(await getTotal(), 3_000);
+
+  const refunds = await getDocs(parent);
+  const { id } = refunds.docs.find((item) => item.data().type === "refund")!;
+  const deleted = await countSaved(
+    ids.map(() => changeRefund(uid, id, null, -1_000)),
+  );
+  assert.equal(deleted, 1);
+  assert.equal(await getTotal(), 2_000);
+});
+
 test("refunds are deleted together with the whole account", async () => {
   const uid = await createProfile();
   const { parent } = itemAs(uid, "transactions");
@@ -963,6 +1029,53 @@ for (const [name, { id, item, invalid }] of Object.entries(claims)) {
       await assertFails(setDoc(claimAs(randomUUID()), { ...item, ...fields }));
     });
 }
+
+test("an added date is only taken back with its transaction", async () => {
+  const uid = randomUUID();
+  const own = profileAs(uid);
+  const transaction = doc(own, "transactions", "one");
+  const { id, item } = claims.occurrences;
+  const claim = doc(own, "occurrences", id);
+  const add = (...items: [typeof claim, object][]) => {
+    const batch = writeBatch(own.firestore);
+    for (const [ref, data] of items) batch.set(ref, data);
+    return batch.commit();
+  };
+  await assertSucceeds(add([transaction, income], [claim, item]));
+  await assertFails(deleteDoc(claim));
+
+  const batch = writeBatch(own.firestore);
+  batch.delete(transaction);
+  batch.delete(claim);
+  await assertSucceeds(batch.commit());
+
+  const skipped = { ...item, status: "skipped", transactionId: null };
+  await assertSucceeds(setDoc(claim, skipped));
+  await assertSucceeds(deleteDoc(claim));
+  await assertSucceeds(deleteDoc(claim));
+});
+
+test("more added dates than one batch can look up go with the account", async () => {
+  const uid = await createProfile();
+  const own = profileAs(uid);
+  const dates = Array.from(
+    { length: 28 },
+    (_, day) => `2026-11-${String(day + 1).padStart(2, "0")}`,
+  );
+  for (const date of dates)
+    await assertSucceeds(
+      setDoc(doc(own, "occurrences", `salary_${date}`), {
+        ...claims.occurrences.item,
+        date,
+        transactionId: date,
+      }),
+    );
+  await deleteAccount(uid);
+  const batch = writeBatch(own.firestore);
+  for (const date of dates)
+    batch.delete(doc(own, "occurrences", `salary_${date}`));
+  await assertSucceeds(batch.commit());
+});
 
 test("a skipped date has no transaction", async () => {
   await assertSucceeds(

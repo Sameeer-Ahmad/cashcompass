@@ -1,5 +1,5 @@
 import { Ellipsis, EyeOff, GripVertical, Pencil, Trash2 } from "lucide-react";
-import { useState, type PointerEvent } from "react";
+import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { CategoryBadge } from "@/components/category-icon";
 import { Menu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
@@ -63,6 +63,13 @@ export function CategoryList({
     setDrag(undefined);
   }
 
+  function moveWithKeys(event: KeyboardEvent, from: number) {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const to = event.key === "ArrowUp" ? from - 1 : from + 1;
+    if (categories[to]) onMove(from, to);
+  }
+
   return (
     <ul>
       {categories.map((category, index) => (
@@ -74,8 +81,11 @@ export function CategoryList({
             drag?.from === index && "z-10 rounded-lg bg-card shadow-lg",
           )}
         >
-          <span
-            aria-hidden
+          <button
+            type="button"
+            aria-label={`Move ${category.name}`}
+            title="Drag it, or use the up and down arrow keys"
+            onKeyDown={(event) => moveWithKeys(event, index)}
             onPointerDown={(event) => startDrag(event, index)}
             onPointerMove={(event) =>
               drag &&
@@ -83,10 +93,10 @@ export function CategoryList({
             }
             onPointerUp={endDrag}
             onPointerCancel={() => setDrag(undefined)}
-            className="flex h-11 w-8 cursor-grab touch-none items-center text-muted active:cursor-grabbing"
+            className="flex h-11 w-8 cursor-grab touch-none items-center rounded-lg text-muted active:cursor-grabbing"
           >
-            <GripVertical className="size-5" />
-          </span>
+            <GripVertical className="size-5" aria-hidden />
+          </button>
           <CategoryBadge name={category.icon} type={category.type} />
           <span className="min-w-0 flex-1 wrap-anywhere px-3 font-medium">
             {category.name}

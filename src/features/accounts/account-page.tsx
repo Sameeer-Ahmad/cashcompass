@@ -237,7 +237,7 @@ function Statement({ account, transactions, month, today }: MonthProps) {
   const isOver = getLastDay(month) <= today;
   const endLabel = isCard ? "Owed at the end" : `End of ${monthName}`;
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-5 tabular-nums lg:grid-cols-4">
+    <dl className="flex flex-wrap gap-x-4 gap-y-5 tabular-nums">
       <Stat
         label={
           from === getFirstDay(month)
@@ -262,9 +262,9 @@ function Statement({ account, transactions, month, today }: MonthProps) {
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="min-w-0">
+    <div className="flex-1 basis-2/5 lg:basis-0">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-lg font-semibold wrap-anywhere">{children}</dd>
+      <dd className="text-lg font-semibold whitespace-nowrap">{children}</dd>
     </div>
   );
 }

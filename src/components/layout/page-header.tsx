@@ -20,7 +20,7 @@ export function PageHeader({
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1 basis-60">
         <h1 className="wrap-anywhere text-2xl font-bold tracking-tight md:text-3xl">
           {title}
         </h1>

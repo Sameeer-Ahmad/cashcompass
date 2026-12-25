@@ -69,6 +69,7 @@ export function formatChange(now: number, before: number) {
   if (before === 0) return now === 0 ? "Same" : "New";
   // More came back than was spent, so there's no sensible percentage.
   if (before < 0 || now < 0) return "–";
+  if (now >= before * 10) return "Much more";
   const percent = formatPercent(Math.abs(now - before), before);
   if (percent === "0%") return "Same";
   return `${percent} ${now > before ? "more" : "less"}`;

@@ -76,11 +76,11 @@ export function TransactionRow({
         type="button"
         onClick={() => openEdit(transaction)}
         className={cn(
-          "flex min-h-16 xl:min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-foreground/5",
+          "flex min-h-16 xl:min-h-14 min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-3 rounded-lg px-2 py-2 text-left hover:bg-foreground/5",
           hasColumns && columnsClass,
         )}
       >
-        <span className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="flex min-w-0 flex-1 basis-44 items-center gap-3">
           <TransactionBadge transaction={transaction} />
           <span className="min-w-0 wrap-anywhere">
             <span className="block font-medium">{title}</span>
@@ -105,15 +105,14 @@ export function TransactionRow({
           ))}
         <span
           className={cn(
-            "font-semibold tabular-nums",
-            hasColumns && "xl:text-right",
+            "ml-auto text-right font-semibold whitespace-nowrap tabular-nums",
             sign === "+" && "text-success",
           )}
         >
           {sign}
           <Amount paise={amountInPaise} exact />
           {refunded > 0 && (
-            <span className="block text-right text-xs font-medium text-success">
+            <span className="block text-xs font-medium text-success">
               {refunded === amountInPaise ? (
                 "Refunded"
               ) : (

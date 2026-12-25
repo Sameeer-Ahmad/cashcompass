@@ -226,13 +226,21 @@ service cloud.firestore {
           return /databases/$(database)/documents/users/$(uid)/transactions/$(id);
         }
 
-        function getAmountBefore(id) {
-          return exists(getPath(id)) ? get(getPath(id)).data.amountInPaise : 0;
+        // What a transaction gives back for this expense. Only its own refunds do.
+        function getRefunded(transaction) {
+          return transaction.type == 'refund'
+            && transaction.refundOf == transactionId
+            ? transaction.amountInPaise
+            : 0;
         }
 
-        function getAmountAfter(id) {
+        function getRefundedBefore(id) {
+          return exists(getPath(id)) ? getRefunded(get(getPath(id)).data) : 0;
+        }
+
+        function getRefundedAfter(id) {
           return existsAfter(getPath(id))
-            ? getAfter(getPath(id)).data.amountInPaise
+            ? getRefunded(getAfter(getPath(id)).data)
             : 0;
         }
 
@@ -246,10 +254,11 @@ service cloud.firestore {
           return after is int
             && after >= 0
             && after <= expense.amountInPaise
+            && (!('lastRefundId' in expense)
+              || isText(expense.lastRefundId, 100))
             && (after == before
-              || (isText(expense.lastRefundId, 100)
-                && after - before == getAmountAfter(expense.lastRefundId)
-                  - getAmountBefore(expense.lastRefundId)));
+              || after - before == getRefundedAfter(expense.lastRefundId)
+                - getRefundedBefore(expense.lastRefundId));
         }
 
         // The other half of that check: the expense changes with this refund.
@@ -459,7 +468,16 @@ service cloud.firestore {
                 && occurrence.transactionId == null));
         }
 
-        allow read, delete: if isVerifiedOwner(uid);
+        // An added date is only taken back together with its transaction.
+        function canDelete() {
+          return resource == null
+            || resource.data.status == 'skipped'
+            || isDeletedAccount(uid)
+            || !existsAfter(/databases/$(database)/documents/users/$(uid)/transactions/$(resource.data.transactionId));
+        }
+
+        allow read: if isVerifiedOwner(uid);
+        allow delete: if isVerifiedOwner(uid) && canDelete();
         // There's no update, so a date is only confirmed or skipped once.
         allow create: if canSave(uid)
           && isValidOccurrence(request.resource.data)

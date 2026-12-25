@@ -57,7 +57,7 @@ function ReportsPage() {
           onChange={(view) =>
             changeParam("view", view === "overview" ? "" : view)
           }
-          className="max-sm:w-full"
+          className="max-sm:w-full max-sm:[&>button]:px-1"
         />
         {accounts.length > 0 && (
           <div className="w-full sm:w-72">
