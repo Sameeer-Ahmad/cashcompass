@@ -1,4 +1,4 @@
-import { addDays, getFirstDay, getLastDay } from "@/lib/dates";
+import { addDays, countDays, getFirstDay, getLastDay } from "@/lib/dates";
 import {
   getToAccountId,
   type Transaction,
@@ -132,6 +132,39 @@ export function getAccountTotals(
     else assets += balance;
   }
   return { assets, owed, net: assets - owed };
+}
+
+const maxTrendPoints = 60;
+
+// What was in these accounts through a period, starting with what they had
+// before its first day. It starts later when one of the balances isn't known
+// yet, because the total would be wrong. A hidden account only counts by itself.
+export function getBalanceTrend(
+  accounts: Account[],
+  transactions: Transaction[],
+  from: string,
+  to: string,
+) {
+  const listOpen = (date: string) =>
+    accounts.filter(
+      ({ archivedOn }) =>
+        accounts.length === 1 || archivedOn === null || archivedOn > date,
+    );
+  const start = listOpen(from)
+    .map(({ openingDate }) => openingDate)
+    .concat(from)
+    .toSorted()
+    .at(-1)!;
+  if (accounts.length === 0 || start > to) return [];
+
+  const step = Math.ceil(countDays(start, to) / maxTrendPoints);
+  const dates: string[] = [];
+  for (let date = to; date >= start; date = addDays(date, -step))
+    dates.unshift(date);
+  return [addDays(start, -1), ...dates].map((date) => ({
+    date,
+    ...getAccountTotals(listOpen(date), transactions, date),
+  }));
 }
 
 // One month of an account, like a bank statement. undefined when the balance

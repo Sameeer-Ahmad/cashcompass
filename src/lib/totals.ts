@@ -31,6 +31,11 @@ export function getTotals(transactions: Transaction[], categories: Category[]) {
 
 export type Totals = ReturnType<typeof getTotals>;
 
+// Checked one by one, because a refund on its own adds up to nothing.
+export function hasMoney({ received, spent, saved, refunded }: Totals) {
+  return [received, spent, saved, refunded].some((amount) => amount !== 0);
+}
+
 // What can be spent each day until the month ends, counting today.
 export function getDailyAllowance(left: number, month: string, today: string) {
   const thisMonth = getMonth(today);

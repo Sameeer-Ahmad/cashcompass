@@ -2,42 +2,25 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { CategoryBadge } from "@/components/category-icon";
 import { Amount } from "@/components/ui/amount";
 import { useUserData } from "@/hooks/use-user-data";
-import { formatShortDate } from "@/lib/dates";
 import { getCategoryChanges, type CategoryChange } from "@/lib/reports";
 import type { Transaction } from "@/lib/transactions";
 
 type CategoryChangesProps = {
   now: Transaction[];
   before: Transaction[];
-  comparedUntil?: string;
 };
 
-export function CategoryChanges({
-  now,
-  before,
-  comparedUntil,
-}: CategoryChangesProps) {
+export function CategoryChanges({ now, before }: CategoryChangesProps) {
   const { categories } = useUserData();
   const { more, less } = getCategoryChanges(now, before, categories);
 
-  if (before.length === 0)
-    return (
-      <p className="text-muted">There's nothing before this to compare with.</p>
-    );
   if (more.length + less.length === 0)
     return <p className="text-muted">You spent about the same as before.</p>;
 
   return (
-    <div className="grid grid-cols-1 gap-5">
-      {comparedUntil && (
-        <p className="text-sm text-muted">
-          Counted up to {formatShortDate(comparedUntil)}, to be fair.
-        </p>
-      )}
-      <div className="grid grid-cols-1 gap-x-12 gap-y-5 lg:auto-cols-fr lg:grid-flow-col">
-        <ChangeList title="You spent more on" changes={more} />
-        <ChangeList title="You spent less on" changes={less} />
-      </div>
+    <div className="grid grid-cols-1 gap-x-12 gap-y-5 lg:auto-cols-fr lg:grid-flow-col">
+      <ChangeList title="You spent more on" changes={more} />
+      <ChangeList title="You spent less on" changes={less} />
     </div>
   );
 }

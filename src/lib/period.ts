@@ -4,6 +4,7 @@ import {
   countDays,
   formatDate,
   formatMonth,
+  getDayInMonth,
   getDayOfMonth,
   getFirstDay,
   getLastDay,
@@ -18,7 +19,7 @@ export type Period = { from: string; to: string; byMonth: boolean };
 
 export type PeriodId = keyof ReturnType<typeof getMonthPeriods> | "custom";
 
-function getMonthsPeriod(firstMonth: string, months: number): Period {
+export function getMonthsPeriod(firstMonth: string, months: number): Period {
   return {
     from: getFirstDay(firstMonth),
     to: getLastDay(addMonths(firstMonth, months - 1)),
@@ -27,7 +28,7 @@ function getMonthsPeriod(firstMonth: string, months: number): Period {
 }
 
 // The financial year starts in April.
-function getYearStart(month: string) {
+export function getYearStart(month: string) {
   const year = Number(month.slice(0, 4));
   return `${month.slice(5) >= "04" ? year : year - 1}-04`;
 }
@@ -76,17 +77,33 @@ export function getPreviousPeriod(period: Period): Period {
   };
 }
 
+export function getYearBefore({ from, to, byMonth }: Period): Period {
+  if (byMonth)
+    return getMonthsPeriod(
+      addMonths(getMonth(from), -12),
+      listMonths(getMonth(from), getMonth(to)).length,
+    );
+  const move = (date: string) =>
+    getDayInMonth(addMonths(getMonth(date), -12), getDayOfMonth(date));
+  return { from: move(from), to: move(to), byMonth };
+}
+
 // A period that is still running is compared up to the same day, to be fair.
-export function getComparedUntil(period: Period, today: string) {
+export function getComparedUntil(
+  period: Period,
+  earlier: Period,
+  today: string,
+) {
   if (today < period.from || today >= period.to) return undefined;
   if (!period.byMonth)
-    return addDays(today, -countDays(period.from, period.to));
+    return addDays(earlier.from, countDays(period.from, today) - 1);
 
-  const months = getPeriodMonths(period).length;
-  const month = addMonths(getMonth(today), -months);
-  const sameDay = addDays(getFirstDay(month), getDayOfMonth(today) - 1);
-  const lastDay = getLastDay(month);
-  return sameDay < lastDay ? sameDay : lastDay;
+  const monthsIn =
+    listMonths(getMonth(period.from), getMonth(today)).length - 1;
+  return getDayInMonth(
+    addMonths(getMonth(earlier.from), monthsIn),
+    getDayOfMonth(today),
+  );
 }
 
 export function getMonthRange(period: Period) {
@@ -100,4 +117,14 @@ export function getMonthRange(period: Period) {
 
 export function isInPeriod({ date }: Transaction, period: Period) {
   return period.byMonth || (date >= period.from && date <= period.to);
+}
+
+export function filterByPeriod(transactions: Transaction[], period: Period) {
+  const { from, to } = getMonthRange(period);
+  return transactions.filter(
+    (transaction) =>
+      transaction.month >= from &&
+      transaction.month <= to &&
+      isInPeriod(transaction, period),
+  );
 }

@@ -10,10 +10,14 @@ export function useMonth() {
   const month = isMonth(wanted) ? wanted : thisMonth;
 
   function changeMonth(newMonth: string) {
-    setParams(newMonth === thisMonth ? {} : { month: newMonth }, {
-      replace: true,
-      preventScrollReset: true,
-    });
+    setParams(
+      (params) => {
+        if (newMonth === thisMonth) params.delete("month");
+        else params.set("month", newMonth);
+        return params;
+      },
+      { replace: true, preventScrollReset: true },
+    );
   }
 
   return {

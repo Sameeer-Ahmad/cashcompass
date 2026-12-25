@@ -53,7 +53,8 @@ export function formatExactRupees(paise: number) {
 export const hiddenAmount = "₹ •••••";
 
 // Short enough for the side of a chart, such as ₹50K or ₹1.5L.
-export function formatShortRupees(paise: number) {
+export function formatShortRupees(paise: number): string {
+  if (paise < 0) return `−${formatShortRupees(-paise)}`;
   const rupees = paise / 100;
   const units = [
     [10_000_000, "Cr"],
@@ -62,6 +63,15 @@ export function formatShortRupees(paise: number) {
   ] as const;
   const [size, unit] = units.find(([size]) => rupees >= size) ?? [1, ""];
   return `₹${Number((rupees / size).toFixed(1))}${unit}`;
+}
+
+export function formatChange(now: number, before: number) {
+  if (before === 0) return now === 0 ? "Same" : "New";
+  // More came back than was spent, so there's no sensible percentage.
+  if (before < 0 || now < 0) return "–";
+  const percent = formatPercent(Math.abs(now - before), before);
+  if (percent === "0%") return "Same";
+  return `${percent} ${now > before ? "more" : "less"}`;
 }
 
 export function formatPercent(part: number, whole: number) {
