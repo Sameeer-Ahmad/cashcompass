@@ -6,18 +6,13 @@ import { useUserData } from "@/hooks/use-user-data";
 import { getBillsToRemind, getDueLabel } from "@/lib/bills";
 import { getMonth } from "@/lib/dates";
 import { formatCount } from "@/lib/text";
-import type { Transaction } from "@/lib/transactions";
 
-export function BillsReminder({
-  transactions,
-}: {
-  transactions: Transaction[];
-}) {
-  const { bills, profile } = useUserData();
+export function BillsReminder() {
+  const { bills, billPayments, profile } = useUserData();
   const { today, thisMonth } = useMonth();
   const { overdue, dueThisWeek } = getBillsToRemind(
     bills,
-    transactions,
+    billPayments,
     today,
     profile.weekStart,
   );

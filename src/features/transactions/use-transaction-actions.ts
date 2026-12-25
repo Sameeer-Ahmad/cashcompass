@@ -4,8 +4,14 @@ import { useMonth } from "@/hooks/use-month";
 import { useSave } from "@/hooks/use-save";
 import { useToast } from "@/hooks/use-toast";
 import { useUserData } from "@/hooks/use-user-data";
+import { getBillPayment, type BillLink } from "@/lib/bill-payments";
 import { formatMonth } from "@/lib/dates";
-import { createItem, deleteItem, getNewId, updateItem } from "@/lib/firestore";
+import {
+  createItems,
+  deleteItems,
+  getNewId,
+  updateItem,
+} from "@/lib/firestore";
 import {
   getTransactionTitle,
   type Transaction,
@@ -19,17 +25,28 @@ function getDetails(transaction: Transaction): TransactionDetails {
 
 export function useTransactionActions() {
   const { uid } = useUser();
-  const { categories, goals } = useUserData();
+  const { categories, goals, billPayments } = useUserData();
   const { month } = useMonth();
   const showToast = useToast();
   const save = useSave();
   const { isHidden, formatExactAmount } = useAmounts();
 
-  function create(id: string, details: TransactionDetails) {
+  function create(
+    id: string,
+    details: TransactionDetails,
+    links: BillLink[] = [],
+  ) {
+    const change = createItems(uid, [
+      { name: "transactions", id, details },
+      ...links.map((link) => getBillPayment(link, id)),
+    ]);
     save(
-      createItem(uid, "transactions", id, details),
-      "We couldn't save that transaction",
+      change,
+      links.length > 0
+        ? "We couldn't save that payment. The bill may already be paid."
+        : "We couldn't save that transaction",
     );
+    return change;
   }
 
   function update(id: string, details: TransactionDetails) {
@@ -39,9 +56,12 @@ export function useTransactionActions() {
     );
   }
 
-  function remove(id: string) {
+  function remove(id: string, links: BillLink[] = []) {
     save(
-      deleteItem(uid, "transactions", id),
+      deleteItems(uid, [
+        { name: "transactions", id },
+        ...links.map((link) => getBillPayment(link, id)),
+      ]),
       "We couldn't delete that transaction",
     );
   }
@@ -64,13 +84,22 @@ export function useTransactionActions() {
   }
 
   return {
-    addTransaction(details: TransactionDetails) {
+    addTransaction(details: TransactionDetails, billLink?: BillLink) {
       const id = getNewId(uid, "transactions");
-      create(id, details);
+      const links = billLink && [billLink];
+      let isSaved = true;
+      create(id, details, links).catch(() => {
+        isSaved = false;
+      });
       return {
         message: `Added: ${describe(details)}`,
         description: getNote(details),
-        action: { label: "Undo", onSelect: () => remove(id) },
+        action: {
+          label: "Undo",
+          onSelect: () => {
+            if (isSaved) remove(id, links);
+          },
+        },
       };
     },
     changeTransaction(transaction: Transaction, details: TransactionDetails) {
@@ -86,12 +115,15 @@ export function useTransactionActions() {
     },
     removeTransaction(transaction: Transaction) {
       const details = getDetails(transaction);
-      remove(transaction.id);
+      const links = billPayments
+        .filter(({ transactionId }) => transactionId === transaction.id)
+        .map(({ billId, billMonth }) => ({ billId, billMonth }));
+      remove(transaction.id, links);
       showToast({
         message: `Deleted: ${describe(details)}`,
         action: {
           label: "Undo",
-          onSelect: () => create(transaction.id, details),
+          onSelect: () => void create(transaction.id, details, links),
         },
       });
     },

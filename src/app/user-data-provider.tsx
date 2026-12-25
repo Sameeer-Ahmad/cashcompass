@@ -5,6 +5,7 @@ import { AccountErrorPage } from "@/app/account-error-page";
 import { LoadingPage } from "@/app/loading-page";
 import { useUser } from "@/hooks/use-auth";
 import { UserDataContext, type UserData } from "@/hooks/use-user-data";
+import type { BillPayment } from "@/lib/bill-payments";
 import type { Bill } from "@/lib/bills";
 import type { Category } from "@/lib/categories";
 import { addDefaultData } from "@/lib/default-data";
@@ -65,16 +66,29 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         (bills) => update({ bills }),
         showError,
       ),
+      listenToList<BillPayment>(
+        getUserCollection(uid, "billPayments"),
+        (billPayments) => update({ billPayments }),
+        showError,
+      ),
     ];
 
     return () => listeners.forEach((stop) => stop());
   }, [uid]);
 
-  const { profile, categories, paymentMethods, goals, bills } = data;
-  if (profile && categories && paymentMethods && goals && bills)
+  const { profile, categories, paymentMethods, goals, bills, billPayments } =
+    data;
+  if (profile && categories && paymentMethods && goals && bills && billPayments)
     return (
       <UserDataContext
-        value={{ profile, categories, paymentMethods, goals, bills }}
+        value={{
+          profile,
+          categories,
+          paymentMethods,
+          goals,
+          bills,
+          billPayments,
+        }}
       >
         {children}
       </UserDataContext>

@@ -1,4 +1,12 @@
-import { CalendarCheck, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import {
+  CalendarCheck,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { TransactionsError } from "@/components/transactions/month-messages";
@@ -19,20 +27,27 @@ import { useToast } from "@/hooks/use-toast";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useUserData } from "@/hooks/use-user-data";
 import {
+  getBillPayment,
+  type BillLink,
+  type BillPayment,
+} from "@/lib/bill-payments";
+import {
   getBillsDue,
   getBillsDueNextMonth,
+  getPossiblePayments,
   type Bill,
   type BillDetails,
   type BillStatus,
 } from "@/lib/bills";
-import { addMonths, formatMonth, formatMonthName } from "@/lib/dates";
+import { addMonths, formatMonth, formatMonthName, getMonth } from "@/lib/dates";
 import { createItem, deleteItem, getNewId, updateItem } from "@/lib/firestore";
 import { formatCount } from "@/lib/text";
+import type { Transaction } from "@/lib/transactions";
 
 function BillsPage() {
   const { uid } = useUser();
   const { month, today } = useMonth();
-  const { bills } = useUserData();
+  const { bills, billPayments } = useUserData();
   const nearby = useTransactions({
     from: addMonths(month, -1),
     to: addMonths(month, 1),
@@ -89,8 +104,61 @@ function BillsPage() {
     });
   }
 
-  function getMenuItems(bill: Bill) {
+  function pay(link: BillLink, transactionId: string) {
+    const { name, id, details } = getBillPayment(link, transactionId);
+    const change = createItem(uid, name, id, details);
+    save(change, "We couldn't mark that bill as paid");
+    return change;
+  }
+
+  function unpay({ id }: { id: string }) {
+    save(
+      deleteItem(uid, "billPayments", id),
+      "We couldn't mark that bill as unpaid",
+    );
+  }
+
+  function markAsPaid({ bill, dueDate }: BillStatus, transactionId: string) {
+    const link = { billId: bill.id, billMonth: getMonth(dueDate) };
+    let isSaved = true;
+    pay(link, transactionId).catch(() => {
+      isSaved = false;
+    });
+    showToast({
+      message: `${bill.name} marked as paid`,
+      action: {
+        label: "Undo",
+        onSelect: () => {
+          if (isSaved) unpay(getBillPayment(link, transactionId));
+        },
+      },
+    });
+  }
+
+  function markAsUnpaid({ name }: Bill, payment: BillPayment) {
+    const { billId, billMonth, transactionId } = payment;
+    unpay(payment);
+    showToast({
+      message: `${name} marked as unpaid`,
+      description: "The payment stays in your transactions.",
+      action: {
+        label: "Undo",
+        onSelect: () => void pay({ billId, billMonth }, transactionId),
+      },
+    });
+  }
+
+  function getMenuItems(bill: Bill, payment?: BillPayment) {
     return [
+      ...(payment
+        ? [
+            {
+              label: "Mark as unpaid",
+              icon: Undo2,
+              onSelect: () => markAsUnpaid(bill, payment),
+            },
+          ]
+        : []),
       { label: "Edit", icon: Pencil, onSelect: () => setForm({ bill }) },
       bill.isActive
         ? {
@@ -107,14 +175,24 @@ function BillsPage() {
     ];
   }
 
-  function renderStatuses(statuses: BillStatus[]) {
+  function renderStatuses(statuses: BillStatus[], transactions: Transaction[]) {
     return (
       <ul className="divide-y divide-border">
         {statuses.map((status) => (
           <BillStatusRow
             key={status.bill.id}
             status={status}
-            menuItems={getMenuItems(status.bill)}
+            payment={transactions.find(
+              ({ id }) => id === status.payment?.transactionId,
+            )}
+            possiblePayments={getPossiblePayments(
+              status,
+              bills,
+              billPayments,
+              transactions,
+            )}
+            onPickPayment={({ id }) => markAsPaid(status, id)}
+            menuItems={getMenuItems(status.bill, status.payment)}
           />
         ))}
       </ul>
@@ -142,10 +220,10 @@ function BillsPage() {
         </output>
       );
 
-    const due = getBillsDue(bills, nearby.transactions, month, today);
+    const due = getBillsDue(bills, billPayments, month, today);
     const dueNextMonth = getBillsDueNextMonth(
       bills,
-      nearby.transactions,
+      billPayments,
       month,
       today,
     );
@@ -176,7 +254,9 @@ function BillsPage() {
                 fraction={paidCount / due.length}
                 className="bg-success"
               />
-              <div className="mt-3">{renderStatuses(due)}</div>
+              <div className="mt-3">
+                {renderStatuses(due, nearby.transactions)}
+              </div>
             </>
           )}
         </SheetSection>
@@ -185,7 +265,7 @@ function BillsPage() {
             <SectionTitle>
               {`Comes this month, due in ${formatMonthName(addMonths(month, 1))}`}
             </SectionTitle>
-            {renderStatuses(dueNextMonth)}
+            {renderStatuses(dueNextMonth, nearby.transactions)}
           </SheetSection>
         )}
         {pausedBills.length > 0 && (

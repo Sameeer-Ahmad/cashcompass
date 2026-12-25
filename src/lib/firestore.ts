@@ -9,6 +9,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
   type Query,
 } from "firebase/firestore";
 import { app, isEmulatorMode } from "@/lib/firebase";
@@ -29,6 +30,7 @@ export const userCollections = [
   "budgets",
   "goals",
   "bills",
+  "billPayments",
 ] as const;
 
 type UserCollection = (typeof userCollections)[number];
@@ -68,6 +70,30 @@ export function updateItem(
 
 export function deleteItem(uid: string, name: UserCollection, id: string) {
   return deleteDoc(doc(getUserCollection(uid, name), id));
+}
+
+type Item = { name: UserCollection; id: string };
+
+// All of them are saved, or none.
+export function createItems(
+  uid: string,
+  items: (Item & { details: object })[],
+) {
+  const batch = writeBatch(db);
+  for (const { name, id, details } of items)
+    batch.set(doc(getUserCollection(uid, name), id), {
+      ...details,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  return batch.commit();
+}
+
+export function deleteItems(uid: string, items: Item[]) {
+  const batch = writeBatch(db);
+  for (const { name, id } of items)
+    batch.delete(doc(getUserCollection(uid, name), id));
+  return batch.commit();
 }
 
 export function listenToList<Item>(

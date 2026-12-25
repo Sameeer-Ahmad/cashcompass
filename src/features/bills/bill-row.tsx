@@ -1,9 +1,10 @@
 import { CircleCheck, Ellipsis, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CategoryBadge } from "@/components/category-icon";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
+import { PayBillDialog } from "@/features/bills/pay-bill-dialog";
 import { useMonth } from "@/hooks/use-month";
 import { useTransactionDialog } from "@/hooks/use-transaction-dialog";
 import { useUserData } from "@/hooks/use-user-data";
@@ -12,9 +13,11 @@ import {
   getPayDate,
   type Bill,
   type BillStatus,
+  type Expense,
 } from "@/lib/bills";
 import { cn } from "@/lib/cn";
-import { formatShortDate } from "@/lib/dates";
+import { formatShortDate, getMonth } from "@/lib/dates";
+import type { Transaction } from "@/lib/transactions";
 
 type MenuItems = { label: string; icon: LucideIcon; onSelect: () => void }[];
 
@@ -61,44 +64,53 @@ export function BillRow({
 
 export function BillStatusRow({
   status,
+  payment,
+  possiblePayments,
+  onPickPayment,
   menuItems,
 }: {
   status: BillStatus;
+  payment?: Transaction;
+  possiblePayments: Expense[];
+  onPickPayment: (payment: Expense) => void;
   menuItems: MenuItems;
 }) {
   const { today } = useMonth();
   const { categories } = useUserData();
   const { openNew, openEdit } = useTransactionDialog();
-  const { bill, billDate, dueDate, state, payment } = status;
+  const [isPaying, setIsPaying] = useState(false);
+  const { bill, billDate, dueDate, state } = status;
   const category = categories.find(({ id }) => id === bill.categoryId);
 
-  if (payment)
+  if (state === "paid")
     return (
       <BillRow
         bill={bill}
-        amountInPaise={payment.amountInPaise}
+        amountInPaise={payment?.amountInPaise}
         menuItems={menuItems}
         detail={
           <button
             type="button"
-            onClick={() => openEdit(payment)}
-            className="-my-3 flex min-h-11 cursor-pointer items-center gap-1.5 text-left underline-offset-4 hover:underline"
+            disabled={!payment}
+            onClick={() => payment && openEdit(payment)}
+            className="-my-3 flex min-h-11 items-center gap-1.5 text-left underline-offset-4 enabled:cursor-pointer enabled:hover:underline"
           >
             <CircleCheck className="size-4 shrink-0 text-success" aria-hidden />
-            Paid on {formatShortDate(payment.date)}
+            {payment ? `Paid on ${formatShortDate(payment.date)}` : "Paid"}
           </button>
         }
       />
     );
 
   // The amount and note can still be changed before it's saved.
-  function markAsPaid() {
+  function addPayment() {
     openNew({
       kind: category?.type === "savings" ? "saved" : "spent",
       amountInPaise: bill.amountInPaise,
-      date: getPayDate(status, today),
+      date: getPayDate(dueDate, today),
       categoryId: bill.categoryId,
       note: bill.name === category?.name ? "" : bill.name,
+      billLink: { billId: bill.id, billMonth: getMonth(dueDate) },
     });
   }
 
@@ -123,14 +135,30 @@ export function BillStatusRow({
         </p>
       }
       action={
-        <Button
-          variant="secondary"
-          onClick={markAsPaid}
-          aria-label={`Mark ${bill.name} as paid`}
-          className="max-sm:w-full"
-        >
-          Mark as paid
-        </Button>
+        <>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              possiblePayments.length > 0 ? setIsPaying(true) : addPayment()
+            }
+            aria-label={`Mark ${bill.name} as paid`}
+            className="max-sm:w-full"
+          >
+            Mark as paid
+          </Button>
+          {isPaying && (
+            <PayBillDialog
+              billName={bill.name}
+              payments={possiblePayments}
+              onPick={(payment) => {
+                setIsPaying(false);
+                onPickPayment(payment);
+              }}
+              onAddNew={addPayment}
+              onClose={() => setIsPaying(false)}
+            />
+          )}
+        </>
       }
     />
   );

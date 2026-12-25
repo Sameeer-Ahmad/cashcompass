@@ -78,6 +78,10 @@ type Values = {
 
 // Asked before saving something that may be counted twice.
 const warnings = {
+  billPaid: {
+    title: "This bill is already paid",
+    text: "There's already a payment for that month, so this one would count as extra spending.",
+  },
   repeat: {
     title: "You already added this",
     text: "There's one with the same amount, date and note.",
@@ -102,7 +106,7 @@ export function TransactionForm({
   onDelete,
 }: TransactionFormProps) {
   const { uid } = useUser();
-  const { profile, categories, paymentMethods } = useUserData();
+  const { profile, categories, paymentMethods, billPayments } = useUserData();
   const { payday, cardMode, weekStart } = profile;
   const { addTransaction, changeTransaction } = useTransactionActions();
   const { isHidden, formatExactAmount } = useAmounts();
@@ -114,6 +118,12 @@ export function TransactionForm({
     from: addMonths(thisMonth, -1),
     to: addMonths(thisMonth, 1),
   });
+
+  const [billLink, setBillLink] = useState(start.billLink);
+  const isBillPaid = billPayments.some(
+    ({ billId, billMonth }) =>
+      billId === billLink?.billId && billMonth === billLink.billMonth,
+  );
 
   const available = categories.filter(
     ({ id, isArchived }) =>
@@ -206,6 +216,8 @@ export function TransactionForm({
   }
 
   function getWarning(details: TransactionDetails) {
+    if (isBillPaid && !isIncome) return "billPaid";
+
     const isRepeat =
       !transaction &&
       recent.status === "ready" &&
@@ -246,7 +258,8 @@ export function TransactionForm({
       return;
     }
 
-    const added = addTransaction(details);
+    const paysBill = details.type === "expense" && !isBillPaid;
+    const added = addTransaction(details, paysBill ? billLink : undefined);
     if (!addAnother) {
       showToast(added);
       closeDialog(formRef.current);
@@ -254,6 +267,7 @@ export function TransactionForm({
     }
 
     setLastAdded(added);
+    setBillLink(undefined);
     change({
       amount: "",
       note: "",

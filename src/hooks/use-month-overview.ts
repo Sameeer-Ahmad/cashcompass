@@ -11,25 +11,22 @@ import { getTotals } from "@/lib/totals";
 
 export function useMonthOverview() {
   const { month, today, thisMonth } = useMonth();
-  const { profile, categories, bills } = useUserData();
+  const { profile, categories, bills, billPayments } = useUserData();
   const { formatAmount } = useAmounts();
   const lastMonth = addMonths(month, -1);
-  const nearby = useTransactions({ from: lastMonth, to: addMonths(month, 1) });
+  const list = useTransactions({ from: month, to: month });
   const limits = useList<MonthLimit>("budgets", "month", {
     from: lastMonth,
     to: month,
   });
 
-  if (nearby.status === "error" || limits.status === "error")
+  if (list.status === "error" || limits.status === "error")
     return { status: "error" as const };
-  if (nearby.status === "loading" || limits.status === "loading")
+  if (list.status === "loading" || limits.status === "loading")
     return { status: "loading" as const };
 
-  const nearbyTransactions = nearby.transactions;
+  const { transactions } = list;
   const monthLimits = limits.items;
-  const transactions = nearbyTransactions.filter(
-    (transaction) => transaction.month === month,
-  );
   const totals = getTotals(transactions, categories);
   const spends = getCategorySpends(
     transactions,
@@ -44,14 +41,13 @@ export function useMonthOverview() {
     usualIncome: profile.monthlyIncomeInPaise,
     ownTargets: profile.plan,
   });
-  const unpaidBills = getBillsDue(bills, nearbyTransactions, month, today)
+  const unpaidBills = getBillsDue(bills, billPayments, month, today)
     .filter(({ state }) => state !== "paid")
     .reduce((sum, { bill }) => sum + bill.amountInPaise, 0);
 
   return {
     status: "ready" as const,
     transactions,
-    nearbyTransactions,
     totals,
     spends,
     monthLimits,

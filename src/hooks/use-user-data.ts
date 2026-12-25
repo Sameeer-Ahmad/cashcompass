@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { BillPayment } from "@/lib/bill-payments";
 import type { Bill } from "@/lib/bills";
 import type { Category } from "@/lib/categories";
 import type { Goal } from "@/lib/goals";
@@ -11,6 +12,7 @@ export type UserData = {
   paymentMethods: PaymentMethod[];
   goals: Goal[];
   bills: Bill[];
+  billPayments: BillPayment[];
 };
 
 export const UserDataContext = createContext<UserData | null>(null);

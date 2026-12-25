@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
@@ -514,6 +515,71 @@ test("limits, goals and bills can have their other valid values", async () => {
   await assertSucceeds(add("bills", { billDay: 31, dueDay: 1 }));
   await assertSucceeds(add("bills", { isActive: false }));
 });
+
+const billPayment = {
+  billId: "rent",
+  billMonth: "2026-12",
+  transactionId: "one",
+  ...times,
+};
+
+function billPaymentAs(uid: string | null, options?: AccessOptions) {
+  return doc(profileAs(uid, options), "billPayments", "rent_2026-12");
+}
+
+test("a bill can only be paid once a month", async () => {
+  const uid = randomUUID();
+  const paid = billPaymentAs(uid);
+  await assertSucceeds(setDoc(paid, billPayment));
+  await assertSucceeds(getDocs(paid.parent));
+
+  const second = { ...billPayment, transactionId: "two" };
+  await assertFails(setDoc(paid, second));
+  await assertFails(updateDoc(paid, { transactionId: "two" }));
+
+  const batch = writeBatch(paid.firestore);
+  const transaction = doc(paid.firestore, `users/${uid}/transactions/two`);
+  batch.set(transaction, expense);
+  batch.set(paid, second);
+  await assertFails(batch.commit());
+  assert.equal((await getDoc(transaction)).exists(), false);
+
+  await assertSucceeds(deleteDoc(paid));
+  await assertSucceeds(setDoc(paid, second));
+});
+
+test("nobody else can read or change bill payments", async () => {
+  const uid = randomUUID();
+  await assertSucceeds(setDoc(billPaymentAs(uid), billPayment));
+  for (const stranger of [
+    billPaymentAs(randomUUID(), { of: uid }),
+    billPaymentAs(null, { of: uid }),
+    billPaymentAs(uid, { emailVerified: false }),
+  ]) {
+    await assertFails(getDoc(stranger));
+    await assertFails(getDocs(stranger.parent));
+    await assertFails(deleteDoc(stranger));
+  }
+  for (const stranger of [
+    billPaymentAs(randomUUID(), { of: randomUUID() }),
+    billPaymentAs(null, { of: randomUUID() }),
+    billPaymentAs(randomUUID(), { emailVerified: false }),
+  ])
+    await assertFails(setDoc(stranger, billPayment));
+});
+
+for (const [problem, fields] of Object.entries({
+  "another bill than its id": { billId: "internet" },
+  "another month than its id": { billMonth: "2027-01" },
+  "no transaction": { transactionId: "" },
+  "an unknown field": { amountInPaise: 100 },
+  "a made-up creation time": { createdAt: longAgo },
+}))
+  test(`bill payments can't have ${problem}`, async () => {
+    await assertFails(
+      setDoc(billPaymentAs(randomUUID()), { ...billPayment, ...fields }),
+    );
+  });
 
 test("only a salary from the 20th can count in the next month", async () => {
   const add = (fields: object) =>

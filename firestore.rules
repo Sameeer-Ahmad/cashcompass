@@ -253,6 +253,23 @@ service cloud.firestore {
           && isValidBill(request.resource.data)
           && hasValidTimes();
       }
+
+      match /billPayments/{paymentId} {
+        function isValidBillPayment(payment) {
+          return hasExactly(payment, ['billId', 'billMonth', 'transactionId',
+              'createdAt', 'updatedAt'])
+            && isText(payment.billId, 100)
+            && isMonth(payment.billMonth)
+            && isText(payment.transactionId, 100)
+            && paymentId == payment.billId + '_' + payment.billMonth;
+        }
+
+        allow read, delete: if isVerifiedOwner(uid);
+        // There's no update, so a bill is only paid once a month.
+        allow create: if canSave(uid)
+          && isValidBillPayment(request.resource.data)
+          && hasValidTimes();
+      }
     }
   }
 }
