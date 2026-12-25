@@ -51,13 +51,14 @@ function getRoundDates({ billDay, dueDay }: BillDays, dueMonth: string) {
     };
 
   // A bill that comes on the 15th and is due on the 5th came the month before.
-  const billMonth = dueDay > billDay ? dueMonth : addMonths(dueMonth, -1);
+  const billMonth = dueDay >= billDay ? dueMonth : addMonths(dueMonth, -1);
   const billDate = getDayInMonth(billMonth, billDay);
+  const nextBillDate = getDayInMonth(addMonths(billMonth, 1), billDay);
   return {
     billDate,
     dueDate,
     from: billDate,
-    until: getDayInMonth(addMonths(billMonth, 1), billDay),
+    until: nextBillDate > dueDate ? nextBillDate : addDays(dueDate, 1),
   };
 }
 
