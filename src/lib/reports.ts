@@ -1,0 +1,139 @@
+import type { Category, CategoryType } from "@/lib/categories";
+import {
+  addDays,
+  countDays,
+  getFirstDay,
+  getLastDay,
+  getWeekday,
+} from "@/lib/dates";
+import { getSpentByCategory } from "@/lib/limits";
+import { getTotals } from "@/lib/totals";
+import type { Transaction } from "@/lib/transactions";
+
+export function getMonthTrends(
+  transactions: Transaction[],
+  categories: Category[],
+  months: string[],
+) {
+  const trends = months.map((month) => ({
+    month,
+    ...getTotals(
+      transactions.filter((transaction) => transaction.month === month),
+      categories,
+    ),
+  }));
+  // The months before someone started are left out.
+  const first = trends.findIndex(
+    ({ received, spent, saved }) => received + spent + saved > 0,
+  );
+  return first === -1 ? [] : trends.slice(first);
+}
+
+export type MonthTrend = ReturnType<typeof getMonthTrends>[number];
+
+export type CategoryChange = { category: Category; difference: number };
+
+const maxChanges = 4;
+// Smaller changes than ₹100 don't say much.
+const smallestChange = 10_000;
+
+export function getCategoryChanges(
+  now: Transaction[],
+  before: Transaction[],
+  categories: Category[],
+) {
+  const spentNow = getSpentByCategory(now);
+  const spentBefore = getSpentByCategory(before);
+  const changes: CategoryChange[] = categories
+    .filter(({ type }) => type !== "savings")
+    .map((category) => ({
+      category,
+      difference:
+        (spentNow.get(category.id) ?? 0) - (spentBefore.get(category.id) ?? 0),
+    }))
+    .filter(({ difference }) => Math.abs(difference) >= smallestChange)
+    .toSorted((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
+
+  return {
+    more: changes
+      .filter(({ difference }) => difference > 0)
+      .slice(0, maxChanges),
+    less: changes
+      .filter(({ difference }) => difference < 0)
+      .slice(0, maxChanges),
+  };
+}
+
+function getSpending(
+  transactions: Transaction[],
+  categories: Category[],
+  leftOut: CategoryType[],
+) {
+  const types = new Map(categories.map(({ id, type }) => [id, type]));
+  return transactions.filter(
+    (transaction) =>
+      transaction.type === "expense" &&
+      !leftOut.includes(types.get(transaction.categoryId) ?? "wants"),
+  );
+}
+
+// What was spent up to each day of the month. The current month stops today.
+export function getRunningTotals(
+  transactions: Transaction[],
+  categories: Category[],
+  month: string,
+  today: string,
+) {
+  const spending = getSpending(transactions, categories, ["savings"]);
+  const lastDay = getLastDay(month);
+  const until = today < lastDay ? today : lastDay;
+  const totals: number[] = [];
+  let total = 0;
+
+  for (let date = getFirstDay(month); date <= until; date = addDays(date, 1)) {
+    for (const transaction of spending)
+      if (transaction.date === date) total += transaction.amountInPaise;
+    totals.push(total);
+  }
+  return totals;
+}
+
+export function getAveragePerDay(
+  spent: number,
+  from: string,
+  to: string,
+  today: string,
+) {
+  if (today < from) return undefined;
+  return Math.round(spent / countDays(from, today < to ? today : to));
+}
+
+// Fewer days than this say more about one weekend than about a habit.
+const minDaysForHabit = 28;
+
+// The weekday with the highest average, without bills, because rent would always win.
+export function getBiggestWeekday(
+  transactions: Transaction[],
+  categories: Category[],
+  until: string,
+) {
+  const spending = getSpending(transactions, categories, [
+    "bills",
+    "savings",
+  ]).filter(({ date }) => date <= until);
+  const first = spending
+    .map(({ date }) => date)
+    .toSorted()
+    .at(0);
+  if (!first || countDays(first, until) < minDaysForHabit) return undefined;
+
+  const weekdays = Array.from({ length: 7 }, () => ({ total: 0, days: 0 }));
+  for (let date = first; date <= until; date = addDays(date, 1))
+    weekdays[getWeekday(date)].days++;
+  for (const { date, amountInPaise } of spending)
+    weekdays[getWeekday(date)].total += amountInPaise;
+
+  const averages = weekdays.map(({ total, days }) => Math.round(total / days));
+  const average = Math.max(...averages);
+  return { weekday: averages.indexOf(average), average };
+}
