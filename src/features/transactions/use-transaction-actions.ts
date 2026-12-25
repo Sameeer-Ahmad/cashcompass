@@ -1,3 +1,10 @@
+import {
+  createRefund,
+  deleteRefund,
+  getRefunds,
+  updateExpense,
+  updateRefund,
+} from "@/features/refunds/refund-data";
 import { useAmounts } from "@/hooks/use-amounts";
 import { useUser } from "@/hooks/use-auth";
 import { useMonth } from "@/hooks/use-month";
@@ -13,17 +20,25 @@ import {
   updateItem,
   updateItems,
 } from "@/lib/firestore";
-import { formatCount } from "@/lib/text";
+import { formatCount, getTryAgainText } from "@/lib/text";
 import { getLinkRecord, type TransactionLink } from "@/lib/transaction-links";
 import {
   getTransactionTitle,
+  type Refund,
+  type RefundDetails,
   type Transaction,
   type TransactionDetails,
 } from "@/lib/transactions";
 
 function getDetails(transaction: Transaction): TransactionDetails {
   const { id: _id, createdAt: _createdAt, ...details } = transaction;
-  return details;
+  if (details.type !== "expense") return details;
+  const {
+    refundedInPaise: _refundedInPaise,
+    lastRefundId: _lastRefundId,
+    ...expense
+  } = details;
+  return expense;
 }
 
 export function useTransactionActions() {
@@ -53,21 +68,48 @@ export function useTransactionActions() {
     return change;
   }
 
-  function update(id: string, details: TransactionDetails) {
+  function update(transaction: Transaction, details: TransactionDetails) {
     save(
-      updateItem(uid, "transactions", id, details),
+      transaction.type === "expense" && details.type === "expense"
+        ? updateExpense(uid, transaction, details)
+        : updateItem(uid, "transactions", transaction.id, details),
       "We couldn't save your changes",
     );
   }
 
-  function remove(id: string, links: TransactionLink[] = []) {
+  // The refunds go first, because firestore.rules keeps an expense that has some.
+  function remove(
+    id: string,
+    links: TransactionLink[] = [],
+    refunds: Refund[] = [],
+  ) {
     save(
-      deleteItems(uid, [
-        { name: "transactions", id },
-        ...links.map((link) => getLinkRecord(link, id)),
+      Promise.all([
+        ...refunds.map((refund) => deleteRefund(uid, refund)),
+        deleteItems(uid, [
+          { name: "transactions", id },
+          ...links.map((link) => getLinkRecord(link, id)),
+        ]),
       ]),
       "We couldn't delete that transaction",
     );
+  }
+
+  function addRefund(id: string, details: RefundDetails) {
+    const change = createRefund(uid, id, details);
+    save(
+      change,
+      "We couldn't save that refund. It may be more than what's left.",
+    );
+    return change;
+  }
+
+  function changeRefund(refund: Refund, details: RefundDetails) {
+    save(updateRefund(uid, refund, details), "We couldn't save your changes");
+  }
+
+  function removeRefund(refund: Pick<Refund, "id" | keyof RefundDetails>) {
+    save(deleteRefund(uid, refund), "We couldn't delete that refund");
   }
 
   function describe(details: TransactionDetails) {
@@ -107,19 +149,49 @@ export function useTransactionActions() {
       };
     },
     changeTransaction(transaction: Transaction, details: TransactionDetails) {
-      update(transaction.id, details);
+      update(transaction, details);
       showToast({
         message: "Changes saved",
         description: getNote(details),
         action: hasOpenAccounts(transaction, accounts)
           ? {
               label: "Undo",
-              onSelect: () => update(transaction.id, getDetails(transaction)),
+              onSelect: () => update(transaction, getDetails(transaction)),
             }
           : undefined,
       });
     },
-    // For transactions that don't have an account yet.
+    saveRefund(details: RefundDetails, refund?: Refund) {
+      if (refund) {
+        const { id: _id, createdAt: _createdAt, ...before } = refund;
+        changeRefund(refund, details);
+        showToast({
+          message: "Changes saved",
+          description: getNote(details),
+          action: {
+            label: "Undo",
+            onSelect: () => changeRefund({ ...refund, ...details }, before),
+          },
+        });
+        return;
+      }
+
+      const id = getNewId(uid, "transactions");
+      let isSaved = true;
+      addRefund(id, details).catch(() => {
+        isSaved = false;
+      });
+      showToast({
+        message: `Added: ${describe(details)}`,
+        description: getNote(details),
+        action: {
+          label: "Undo",
+          onSelect: () => {
+            if (isSaved) removeRefund({ ...details, id });
+          },
+        },
+      });
+    },
     setAccount(transactions: Transaction[], account: Account) {
       const ids = transactions.map(({ id }) => id);
       const change = (accountId: string | null) =>
@@ -133,8 +205,33 @@ export function useTransactionActions() {
         action: { label: "Undo", onSelect: () => change(null) },
       });
     },
-    removeTransaction(transaction: Transaction) {
+    async removeTransaction(transaction: Transaction) {
+      if (transaction.type === "refund") {
+        const { id, createdAt: _createdAt, ...details } = transaction;
+        removeRefund(transaction);
+        showToast({
+          message: `Deleted: ${describe(details)}`,
+          action: {
+            label: "Undo",
+            onSelect: () => void addRefund(id, details),
+          },
+        });
+        return;
+      }
+
       const details = getDetails(transaction);
+      let refunds: Refund[] = [];
+      if (transaction.type === "expense" && transaction.refundedInPaise > 0)
+        try {
+          refunds = await getRefunds(uid, transaction.id);
+        } catch {
+          showToast({
+            tone: "error",
+            message: "We couldn't delete that transaction",
+            description: getTryAgainText(),
+          });
+          return;
+        }
       const isLinked = (link: { transactionId: string | null }) =>
         link.transactionId === transaction.id;
       const links = [
@@ -145,13 +242,17 @@ export function useTransactionActions() {
           .filter(isLinked)
           .map(({ scheduleId, date }) => ({ scheduleId, date })),
       ];
-      remove(transaction.id, links);
+      remove(transaction.id, links, refunds);
       showToast({
         message: `Deleted: ${describe(details)}`,
         action: hasOpenAccounts(transaction, accounts)
           ? {
               label: "Undo",
-              onSelect: () => void create(transaction.id, details, links),
+              onSelect: () => {
+                void create(transaction.id, details, links);
+                for (const { id, createdAt: _createdAt, ...refund } of refunds)
+                  void addRefund(id, refund);
+              },
             }
           : undefined,
       });

@@ -17,6 +17,7 @@ import { useMonth } from "@/hooks/use-month";
 import { usePeriod } from "@/hooks/use-period";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useUserData } from "@/hooks/use-user-data";
+import { cn } from "@/lib/cn";
 import { addMonths, getWeekdayName } from "@/lib/dates";
 import {
   getComparedUntil,
@@ -99,8 +100,14 @@ function ReportsPage() {
             <Total label="Received" paise={totals.received} />
             <Total label="Spent" paise={totals.spent} />
             <Total label="Saved" paise={totals.saved} />
-            <Total label="Left" paise={totals.left} />
+            <Total label="Left" paise={totals.left} isBad={totals.left < 0} />
           </dl>
+          {totals.refunded > 0 && (
+            <p className="-mt-2 text-sm text-muted">
+              <Amount paise={totals.refunded} /> in refunds is already taken off
+              what you spent.
+            </p>
+          )}
           <dl className="grid gap-x-4 gap-y-3 border-t border-border pt-5 text-sm sm:grid-cols-2">
             {average !== undefined && (
               <div>
@@ -185,16 +192,23 @@ function ReportsPage() {
   );
 }
 
-function Total({ label, paise }: { label: string; paise: number }) {
+function Total({
+  label,
+  paise,
+  isBad = false,
+}: {
+  label: string;
+  paise: number;
+  isBad?: boolean;
+}) {
   return (
     <div className="min-w-0">
       <dt className="text-sm text-muted">{label}</dt>
       <dd
-        className={
-          paise < 0
-            ? "text-xl font-bold tracking-tight text-danger wrap-anywhere proportional-nums lg:text-2xl xl:text-3xl"
-            : "text-xl font-bold tracking-tight wrap-anywhere proportional-nums lg:text-2xl xl:text-3xl"
-        }
+        className={cn(
+          "text-xl font-bold tracking-tight wrap-anywhere proportional-nums lg:text-2xl xl:text-3xl",
+          isBad && "text-danger",
+        )}
       >
         <Amount paise={paise} />
       </dd>

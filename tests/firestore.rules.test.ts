@@ -15,6 +15,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -716,6 +717,161 @@ test("older transactions can still change, and get an account", async () => {
   await assertSucceeds(
     updateDoc(old, { note: "Lunch", updatedAt: serverTimestamp() }),
   );
+});
+
+const refund = {
+  type: "refund",
+  refundOf: "expense",
+  categoryId: expense.categoryId,
+  amountInPaise: 1_000,
+  date: "2026-12-20",
+  month: "2026-12",
+  note: "",
+  accountId: null,
+  ...times,
+};
+
+async function addExpense(uid: string) {
+  await assertSucceeds(
+    setDoc(doc(profileAs(uid), "transactions", "expense"), {
+      ...expense,
+      amountInPaise: 3_000,
+    }),
+  );
+}
+
+// Changes a refund and its expense's total together, as the app does.
+function changeRefund(
+  uid: string,
+  id: string,
+  item: object | null,
+  change: number,
+  expenseChanges: object = {},
+) {
+  const { parent } = itemAs(uid, "transactions");
+  const batch = writeBatch(parent.firestore);
+  if (item === null) batch.delete(doc(parent, id));
+  else if ("createdAt" in item) batch.set(doc(parent, id), item);
+  else batch.update(doc(parent, id), { ...item, updatedAt: serverTimestamp() });
+  batch.update(doc(parent, "expense"), {
+    refundedInPaise: increment(change),
+    lastRefundId: id,
+    updatedAt: serverTimestamp(),
+    ...expenseChanges,
+  });
+  return batch.commit();
+}
+
+test("an expense can be refunded in parts, up to its amount", async () => {
+  const uid = randomUUID();
+  await addExpense(uid);
+  await assertSucceeds(changeRefund(uid, "one", refund, 1_000));
+  await assertFails(
+    changeRefund(uid, "two", { ...refund, amountInPaise: 2_001 }, 2_001),
+  );
+  await assertSucceeds(
+    changeRefund(uid, "two", { ...refund, amountInPaise: 2_000 }, 2_000),
+  );
+  await assertFails(changeRefund(uid, "three", refund, 1_000));
+
+  const own = doc(profileAs(uid), "transactions", "expense");
+  assert.equal((await getDoc(own)).data()!.refundedInPaise, 3_000);
+  await assertFails(
+    updateDoc(own, { amountInPaise: 2_999, updatedAt: serverTimestamp() }),
+  );
+});
+
+test("a refund and its expense's total only change together", async () => {
+  const uid = randomUUID();
+  const { parent } = itemAs(uid, "transactions");
+  const change = (id: string, fields: object) =>
+    updateDoc(doc(parent, id), { ...fields, updatedAt: serverTimestamp() });
+  await addExpense(uid);
+
+  await assertFails(setDoc(doc(parent, "one"), refund));
+  await assertFails(changeRefund(uid, "one", refund, 999));
+  await assertFails(changeRefund(uid, "one", refund, 0));
+  await assertFails(
+    changeRefund(uid, "one", refund, 1_000, { lastRefundId: "two" }),
+  );
+  await assertFails(
+    change("expense", { refundedInPaise: 1_000, lastRefundId: "one" }),
+  );
+  await assertSucceeds(changeRefund(uid, "one", refund, 1_000));
+
+  await assertFails(change("one", { amountInPaise: 500 }));
+  await assertFails(changeRefund(uid, "one", { amountInPaise: 500 }, 0));
+  await assertFails(change("expense", { refundedInPaise: 0 }));
+  await assertSucceeds(changeRefund(uid, "one", { amountInPaise: 500 }, -500));
+  await assertSucceeds(change("one", { note: "Shoes", date: "2026-12-21" }));
+  await assertFails(change("one", { refundOf: "other" }));
+  await assertSucceeds(change("expense", { note: "Shoes" }));
+});
+
+test("a refund can't be deleted twice, or left without its expense", async () => {
+  const uid = randomUUID();
+  const { parent } = itemAs(uid, "transactions");
+  await addExpense(uid);
+  await assertSucceeds(changeRefund(uid, "one", refund, 1_000));
+  await assertSucceeds(changeRefund(uid, "two", refund, 1_000));
+
+  await assertFails(deleteDoc(doc(parent, "one")));
+  await assertFails(deleteDoc(doc(parent, "expense")));
+  await assertSucceeds(changeRefund(uid, "one", null, -1_000));
+  await assertFails(changeRefund(uid, "one", null, -1_000));
+  await assertFails(deleteDoc(doc(parent, "expense")));
+  await assertSucceeds(changeRefund(uid, "two", null, -1_000));
+  await assertSucceeds(deleteDoc(doc(parent, "expense")));
+});
+
+test("a refund keeps the category of its expense", async () => {
+  const uid = randomUUID();
+  const { parent } = itemAs(uid, "transactions");
+  await addExpense(uid);
+  await assertFails(
+    changeRefund(uid, "one", { ...refund, categoryId: "rent" }, 1_000),
+  );
+  await assertSucceeds(changeRefund(uid, "one", refund, 1_000));
+  const moved = { categoryId: "rent", updatedAt: serverTimestamp() };
+  await assertFails(updateDoc(doc(parent, "one"), moved));
+
+  const batch = writeBatch(parent.firestore);
+  batch.update(doc(parent, "one"), moved);
+  batch.update(doc(parent, "expense"), { ...moved, refundedInPaise: 1_000 });
+  await assertSucceeds(batch.commit());
+});
+
+test("only expenses can be refunded", async () => {
+  const uid = randomUUID();
+  const { parent } = itemAs(uid, "transactions");
+  await assertFails(changeRefund(uid, "one", refund, 1_000));
+  await assertSucceeds(setDoc(doc(parent, "expense"), income));
+  await assertFails(changeRefund(uid, "one", refund, 1_000));
+});
+
+for (const [problem, fields] of Object.entries({
+  "no amount": { amountInPaise: 0 },
+  "an unknown account": { accountId: "someone-elses" },
+  "another month than its date": { month: "2027-01" },
+  "a note that's too long": { note: "a".repeat(201) },
+  "an unknown field": { paymentMethodId: "upi" },
+}))
+  test(`refunds can't have ${problem}`, async () => {
+    const uid = randomUUID();
+    await addExpense(uid);
+    const item = { ...refund, ...fields };
+    await assertFails(changeRefund(uid, "one", item, item.amountInPaise));
+  });
+
+test("refunds are deleted together with the whole account", async () => {
+  const uid = await createProfile();
+  const { parent } = itemAs(uid, "transactions");
+  await addExpense(uid);
+  await assertSucceeds(changeRefund(uid, "one", refund, 1_000));
+  await deleteAccount(uid);
+  const batch = writeBatch(parent.firestore);
+  for (const id of ["one", "expense"]) batch.delete(doc(parent, id));
+  await assertSucceeds(batch.commit());
 });
 
 // Each of these is one paid bill or one confirmed date, so it's never replaced.

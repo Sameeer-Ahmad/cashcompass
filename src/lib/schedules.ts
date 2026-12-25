@@ -5,7 +5,7 @@ import {
   getDayOfMonth,
   getMonth,
 } from "@/lib/dates";
-import type { TransactionDetails } from "@/lib/transactions";
+import type { FormDetails } from "@/lib/transactions";
 
 export const frequencies = {
   daily: "Every day",
@@ -20,7 +20,7 @@ type WithoutDate<Details> = Details extends unknown
   ? Omit<Details, "date" | "month">
   : never;
 
-export type ScheduleDetails = WithoutDate<TransactionDetails> & {
+export type ScheduleDetails = WithoutDate<FormDetails> & {
   name: string;
   frequency: Frequency;
   startDate: string;

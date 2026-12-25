@@ -26,10 +26,10 @@ import {
   incomeSources,
   maxNoteLength,
   type IncomeSource,
-  type TransactionDetails,
+  type FormDetails,
 } from "@/lib/transactions";
 
-type ScheduleType = TransactionDetails["type"];
+type ScheduleType = FormDetails["type"];
 
 const typeNames: Record<ScheduleType, string> = {
   expense: "Expense",

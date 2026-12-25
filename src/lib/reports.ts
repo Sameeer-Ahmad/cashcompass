@@ -8,7 +8,7 @@ import {
 } from "@/lib/dates";
 import { getSpentByCategory } from "@/lib/limits";
 import { getTotals } from "@/lib/totals";
-import type { Transaction } from "@/lib/transactions";
+import { getSpending, type Transaction } from "@/lib/transactions";
 
 export function getMonthTrends(
   transactions: Transaction[],
@@ -24,7 +24,8 @@ export function getMonthTrends(
   }));
   // The months before someone started are left out.
   const first = trends.findIndex(
-    ({ received, spent, saved }) => received + spent + saved > 0,
+    ({ received, spent, saved, refunded }) =>
+      received + spent + saved + refunded > 0,
   );
   return first === -1 ? [] : trends.slice(first);
 }
@@ -64,15 +65,15 @@ export function getCategoryChanges(
   };
 }
 
-function getSpending(
+function leaveOut(
+  leftOut: CategoryType[],
   transactions: Transaction[],
   categories: Category[],
-  leftOut: CategoryType[],
 ) {
   const types = new Map(categories.map(({ id, type }) => [id, type]));
   return transactions.filter(
     (transaction) =>
-      transaction.type === "expense" &&
+      (transaction.type === "expense" || transaction.type === "refund") &&
       !leftOut.includes(types.get(transaction.categoryId) ?? "wants"),
   );
 }
@@ -84,7 +85,7 @@ export function getRunningTotals(
   month: string,
   today: string,
 ) {
-  const spending = getSpending(transactions, categories, ["savings"]);
+  const spending = leaveOut(["savings"], transactions, categories);
   const lastDay = getLastDay(month);
   const until = today < lastDay ? today : lastDay;
   const totals: number[] = [];
@@ -92,7 +93,7 @@ export function getRunningTotals(
 
   for (let date = getFirstDay(month); date <= until; date = addDays(date, 1)) {
     for (const transaction of spending)
-      if (transaction.date === date) total += transaction.amountInPaise;
+      if (transaction.date === date) total += getSpending(transaction);
     totals.push(total);
   }
   return totals;
@@ -104,7 +105,7 @@ export function getAveragePerDay(
   to: string,
   today: string,
 ) {
-  if (today < from) return undefined;
+  if (today < from || spent < 0) return undefined;
   return Math.round(spent / countDays(from, today < to ? today : to));
 }
 
@@ -117,10 +118,12 @@ export function getBiggestWeekday(
   categories: Category[],
   until: string,
 ) {
-  const spending = getSpending(transactions, categories, [
-    "bills",
-    "savings",
-  ]).filter(({ date }) => date <= until);
+  // A refund says nothing about the weekday they spend on.
+  const spending = leaveOut(
+    ["bills", "savings"],
+    transactions,
+    categories,
+  ).filter(({ type, date }) => type === "expense" && date <= until);
   const first = spending
     .map(({ date }) => date)
     .toSorted()

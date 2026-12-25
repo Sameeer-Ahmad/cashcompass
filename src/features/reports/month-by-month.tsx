@@ -86,6 +86,7 @@ function TrendBars({ trends }: { trends: MonthTrend[] }) {
   const [activeMonth, setActiveMonth] = useState<string>();
   const top = getAxisTop(
     Math.max(
+      1,
       ...trends.flatMap(({ received, spent, saved }) => [
         received,
         spent,
@@ -151,7 +152,9 @@ function TrendBars({ trends }: { trends: MonthTrend[] }) {
                     "w-full max-w-4 origin-bottom animate-grow-up rounded-t",
                     className,
                   )}
-                  style={{ height: `${(trend[key] / top) * 100}%` }}
+                  style={{
+                    height: `${(Math.max(0, trend[key]) / top) * 100}%`,
+                  }}
                 />
               ))}
             </div>
@@ -219,14 +222,21 @@ function TrendTable({ trends }: { trends: MonthTrend[] }) {
               ].map((paise, index) => (
                 <td
                   key={columns[index]}
-                  className={cn("pl-5", paise < 0 && "text-danger")}
+                  className={cn(
+                    "pl-5",
+                    // Below zero in the others is money that came back.
+                    columns[index] === "Left" && paise < 0 && "text-danger",
+                  )}
                 >
                   <Amount paise={paise} />
                 </td>
               ))}
               <td className="pl-5">
                 {received > 0
-                  ? formatPercent(Math.max(0, received - spent), received)
+                  ? formatPercent(
+                      Math.min(received, Math.max(0, received - spent)),
+                      received,
+                    )
                   : "–"}
               </td>
             </tr>

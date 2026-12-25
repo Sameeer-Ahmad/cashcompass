@@ -29,7 +29,11 @@ export function MoneyOutBars({ title, bars, onPick }: MoneyOutBarsProps) {
   const totals = bars.map(({ byType }) =>
     Object.values(byType).reduce((sum, amount) => sum + amount, 0),
   );
-  const highest = Math.max(...totals);
+  // On a day with refunds, a type can be below zero.
+  const heights = bars.map(({ byType }) =>
+    Object.values(byType).reduce((sum, amount) => sum + Math.max(0, amount), 0),
+  );
+  const highest = Math.max(...heights);
   if (highest === 0) return null;
 
   const activeIndex = bars.findIndex(({ id }) => id === activeId);
@@ -47,7 +51,8 @@ export function MoneyOutBars({ title, bars, onPick }: MoneyOutBarsProps) {
             <>
               {bars[activeIndex].title}:{" "}
               <span className="font-semibold text-foreground">
-                <Amount paise={totals[activeIndex]} /> out
+                <Amount paise={Math.abs(totals[activeIndex])} />{" "}
+                {totals[activeIndex] < 0 ? "came back" : "out"}
               </span>
             </>
           )}
@@ -72,7 +77,7 @@ export function MoneyOutBars({ title, bars, onPick }: MoneyOutBarsProps) {
             key={id}
             type="button"
             tabIndex={-1}
-            disabled={totals[index] === 0}
+            disabled={heights[index] === 0 && totals[index] === 0}
             onPointerEnter={() => setActiveId(id)}
             onClick={() => onPick(id)}
             className="flex min-w-0 flex-1 flex-col justify-end px-px enabled:cursor-pointer"
@@ -87,7 +92,7 @@ export function MoneyOutBars({ title, bars, onPick }: MoneyOutBarsProps) {
                   activeId && activeId !== id && "opacity-40",
                 )}
               >
-                {totals[index] === 0 && <span className="h-0.5 bg-border" />}
+                {heights[index] === 0 && <span className="h-0.5 bg-border" />}
                 {usedTypes.map(
                   (type) =>
                     byType[type] > 0 && (

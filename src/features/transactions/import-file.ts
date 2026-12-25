@@ -12,10 +12,15 @@ import type { Goal } from "@/lib/goals";
 import { getAmountError, rupeesToPaise } from "@/lib/money";
 import { getSalaryMonth, lateSalaryDay, type Payday } from "@/lib/payday";
 import {
+  getExpenseLabel,
   incomeSources,
   maxNoteLength,
+  type Expense,
+  type ExpenseDetails,
+  type FormDetails,
   type IncomeSource,
   type PaymentMethod,
+  type RefundDetails,
   type Transaction,
   type TransactionDetails,
 } from "@/lib/transactions";
@@ -65,6 +70,11 @@ export const fields = {
   goal: { label: "Goal", names: [/^goal$/] },
   account: { label: "Account", names: [/^(from )?account( name)?$/] },
   toAccount: { label: "To account", names: [/^to account$/] },
+  refundFor: { label: "Refund for", names: [/^refund for$/] },
+};
+
+type ReadRefund = Omit<RefundDetails, "refundOf"> & {
+  refundFor: string;
 };
 
 export type Field = keyof typeof fields;
@@ -195,6 +205,7 @@ function readAmount(text: string) {
 const inWords = ["received", "income", "credit", "cr", "deposit", "in"];
 const savedWords = ["saved", "saving", "savings"];
 const transferWords = ["transferred", "transfer"];
+const refundWords = ["refund", "refunded"];
 const outWords = ["spent", "expense", "debit", "dr", "withdrawal", "out"];
 
 type UnknownCategory = {
@@ -219,7 +230,7 @@ type ReadOptions = {
 };
 
 function toKey(text: string) {
-  return text.trim().toLowerCase();
+  return text.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 function findByName<Item extends { name: string }>(
@@ -234,7 +245,8 @@ export function readTransactions(
   options: ReadOptions,
 ) {
   const { categories, paymentMethods, goals, accounts, payday } = options;
-  const transactions: TransactionDetails[] = [];
+  const transactions: FormDetails[] = [];
+  const refunds: ReadRefund[] = [];
   const problems: { row: string; reason: string }[] = [];
   const unknownCategories = new Map<string, UnknownCategory>();
   const unknownAccounts = new Set<string>();
@@ -299,7 +311,7 @@ export function readTransactions(
   }
 
   // Gives the transaction, or why the row can't be used.
-  function readRow(row: string[]): TransactionDetails | string {
+  function readRow(row: string[]): FormDetails | ReadRefund | string {
     const dateText = getCell(row, "date");
     const date = readDate(dateText, isMonthFirst);
     if (!date) return dateText ? "We can't read the date" : "No date";
@@ -322,7 +334,7 @@ export function readTransactions(
     if (
       type &&
       !isTransfer &&
-      ![...inWords, ...savedWords, ...outWords].includes(type)
+      ![...inWords, ...savedWords, ...refundWords, ...outWords].includes(type)
     )
       return `We don't know the type "${type}"`;
 
@@ -379,6 +391,19 @@ export function readTransactions(
     }
 
     const category = getCategory(categoryName, savedWords.includes(type));
+    if (refundWords.includes(type)) {
+      const refundFor = getCell(row, "refundFor");
+      if (!refundFor) return "It doesn't say which expense it's a refund for";
+      return {
+        ...shared,
+        type: "refund",
+        month: getMonth(date),
+        note,
+        categoryId: category.id,
+        refundFor,
+      };
+    }
+
     const method = findByName(paymentMethods, getCell(row, "paidWith"));
     const goal =
       category.type === "savings"
@@ -405,11 +430,13 @@ export function readTransactions(
         row: row.filter(Boolean).slice(0, 4).join(" · ").slice(0, 80),
         reason: result,
       });
+    else if (result.type === "refund") refunds.push(result);
     else transactions.push(result);
   }
 
   return {
     transactions,
+    refunds,
     problems,
     unknownCategories: [...unknownCategories.values()],
     unknownAccounts: [...unknownAccounts],
@@ -418,12 +445,16 @@ export function readTransactions(
 
 // The same file can be added twice without counting twice. Two equal rows are two
 // transactions, unless both are already there.
-export function removeDuplicates(
-  transactions: TransactionDetails[],
+export function removeDuplicates<Item extends FormDetails | ReadRefund>(
+  transactions: Item[],
   existing: Transaction[],
 ) {
-  const getKey = ({ type, date, amountInPaise, note }: TransactionDetails) =>
-    [type, date, amountInPaise, toKey(note.replace(/\s+/g, " "))].join("|");
+  type Keyed = Pick<
+    TransactionDetails,
+    "type" | "date" | "amountInPaise" | "note"
+  >;
+  const getKey = ({ type, date, amountInPaise, note }: Keyed) =>
+    [type, date, amountInPaise, toKey(note)].join("|");
 
   const counts = new Map<string, number>();
   for (const transaction of existing) {
@@ -436,4 +467,44 @@ export function removeDuplicates(
     if (count > 0) counts.set(key, count - 1);
     return count === 0;
   });
+}
+
+export type MatchedRefund = {
+  refund: ReadRefund;
+  // New ones from the same file don't have an id yet.
+  expense: ExpenseDetails | Expense;
+};
+
+// Finds the expense of each refund, among the new ones and what's there already.
+export function matchRefunds(
+  refunds: ReadRefund[],
+  transactions: (TransactionDetails | Transaction)[],
+) {
+  const expenses = transactions
+    .filter((transaction) => transaction.type === "expense")
+    .map((expense) => ({
+      expense,
+      label: toKey(getExpenseLabel(expense)),
+      left:
+        expense.amountInPaise -
+        ("refundedInPaise" in expense ? expense.refundedInPaise : 0),
+    }));
+
+  const matched: MatchedRefund[] = [];
+  for (const refund of refunds) {
+    const possible = expenses.filter(
+      ({ expense, label, left }) =>
+        label === toKey(refund.refundFor) &&
+        left >= refund.amountInPaise &&
+        expense.date <= refund.date,
+    );
+    const found =
+      possible.find(
+        ({ expense }) => expense.categoryId === refund.categoryId,
+      ) ?? possible.at(0);
+    if (!found) continue;
+    found.left -= refund.amountInPaise;
+    matched.push({ refund, expense: found.expense });
+  }
+  return matched;
 }

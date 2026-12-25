@@ -54,13 +54,13 @@ export function Limits({ spends, monthLimits, plan }: LimitsProps) {
 
   const active = spends.filter(
     ({ category, spent, limit }) =>
-      !category.isArchived || spent > 0 || limit !== null,
+      !category.isArchived || spent !== 0 || limit !== null,
   );
   const listed = active.filter(
     ({ category, spent, limit }) =>
       showsAll ||
       limit !== null ||
-      spent > 0 ||
+      spent !== 0 ||
       touchedIds.includes(category.id),
   );
   const hiddenCount = active.length - listed.length;

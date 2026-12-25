@@ -15,6 +15,7 @@ import {
   decodeFile,
   fieldNames,
   fields,
+  matchRefunds,
   maxFileSize,
   maxRows,
   readTable,
@@ -22,22 +23,25 @@ import {
   removeDuplicates,
   type Columns,
   type Field,
+  type MatchedRefund,
   type Table,
 } from "@/features/transactions/import-file";
+import { createRefund, deleteRefund } from "@/features/refunds/refund-data";
 import { useUser } from "@/hooks/use-auth";
 import { useMonth } from "@/hooks/use-month";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useUserData } from "@/hooks/use-user-data";
 import { isActive } from "@/lib/accounts";
 import { cn } from "@/lib/cn";
-import { formatDate } from "@/lib/dates";
+import { formatDate, isMonth } from "@/lib/dates";
 import { db, getNewId, getUserCollection } from "@/lib/firestore";
 import { formatCount, getTryAgainText } from "@/lib/text";
 import {
   getSign,
   getToAccountId,
   getTransactionTitle,
-  type TransactionDetails,
+  type FormDetails,
+  type Refund,
 } from "@/lib/transactions";
 
 const batchSize = 250;
@@ -46,14 +50,16 @@ const accountsPerBatch = 8;
 const previewCount = 8;
 const problemCount = 20;
 
+type SavedRefund = Pick<Refund, "id" | "refundOf" | "amountInPaise">;
+
 type Progress =
   | { status: "choosing" }
   | { status: "saving"; added: number; total: number }
-  | { status: "done"; ids: string[]; month: string }
+  | { status: "done"; ids: string[]; refunds: SavedRefund[]; month: string }
   | { status: "undoing" }
   | { status: "undone" };
 
-function splitIntoBatches<Item extends { details: TransactionDetails }>(
+function splitIntoBatches<Item extends { details: FormDetails }>(
   items: Item[],
 ) {
   const batches: Item[][] = [];
@@ -119,8 +125,19 @@ function ImportPage() {
       pickedCategories,
     });
 
-  // Every month in the file, to find what was already added.
-  const months = result?.transactions.map(({ month }) => month).toSorted();
+  // Every month in the file, to find what was already added. A refund can be for
+  // an expense from before that.
+  const months =
+    result &&
+    [
+      ...result.transactions.map(({ month }) => month),
+      ...result.refunds.flatMap(({ month, refundFor }) => [
+        month,
+        refundFor.slice(0, 7),
+      ]),
+    ]
+      .filter(isMonth)
+      .toSorted();
   const existing = useTransactions(
     months?.length ? { from: months[0], to: months[months.length - 1] } : null,
   );
@@ -128,6 +145,14 @@ function ImportPage() {
     result && existing.status === "ready"
       ? removeDuplicates(result.transactions, existing.transactions)
       : undefined;
+  const newRefunds =
+    result && existing.status === "ready"
+      ? removeDuplicates(result.refunds, existing.transactions)
+      : [];
+  const matchedRefunds =
+    existing.status === "ready" && newTransactions
+      ? matchRefunds(newRefunds, [...newTransactions, ...existing.transactions])
+      : [];
 
   async function chooseFile(file?: File) {
     if (!file) return;
@@ -142,16 +167,21 @@ function ImportPage() {
     else setTable(found);
   }
 
-  async function addAll(transactions: TransactionDetails[]) {
+  async function addAll(transactions: FormDetails[], refunds: MatchedRefund[]) {
     const collection = getUserCollection(uid, "transactions");
     const items = transactions.map((details) => ({
       details,
       id: getNewId(uid, "transactions"),
     }));
-    const total = items.length;
+    const total = items.length + refunds.length;
     let added = 0;
     setError(undefined);
     setProgress({ status: "saving", added, total });
+
+    function countAdded(count: number) {
+      added += count;
+      setProgress({ status: "saving", added, total });
+    }
 
     try {
       for (const part of splitIntoBatches(items)) {
@@ -164,17 +194,42 @@ function ImportPage() {
             updatedAt: serverTimestamp(),
           });
         await batch.commit();
-        added += part.length;
-        setProgress({ status: "saving", added, total });
+        countAdded(part.length);
       }
 
-      const lastMonth = transactions
+      const savedRefunds: SavedRefund[] = [];
+      for (const { refund, expense } of refunds) {
+        checkOnline();
+        const { refundFor: _refundFor, ...details } = refund;
+        const refundOf =
+          "id" in expense
+            ? expense.id
+            : items.find((item) => item.details === expense)!.id;
+        const id = getNewId(uid, "transactions");
+        await createRefund(uid, id, {
+          ...details,
+          refundOf,
+          categoryId: expense.categoryId,
+        });
+        savedRefunds.push({
+          id,
+          refundOf,
+          amountInPaise: refund.amountInPaise,
+        });
+        countAdded(1);
+      }
+
+      const lastMonth = [
+        ...transactions,
+        ...refunds.map(({ refund }) => refund),
+      ]
         .map(({ month }) => month)
         .toSorted()
         .at(-1);
       setProgress({
         status: "done",
         ids: items.map(({ id }) => id),
+        refunds: savedRefunds,
         month: lastMonth ?? thisMonth,
       });
     } catch {
@@ -185,11 +240,17 @@ function ImportPage() {
     }
   }
 
-  async function undo(ids: string[], month: string) {
+  async function undo(ids: string[], refunds: SavedRefund[], month: string) {
     const collection = getUserCollection(uid, "transactions");
+    let left = refunds;
     setError(undefined);
     setProgress({ status: "undoing" });
     try {
+      for (const refund of refunds) {
+        checkOnline();
+        await deleteRefund(uid, refund);
+        left = left.slice(1);
+      }
       for (let start = 0; start < ids.length; start += batchSize) {
         checkOnline();
         const batch = writeBatch(db);
@@ -199,7 +260,7 @@ function ImportPage() {
       }
       setProgress({ status: "undone" });
     } catch {
-      setProgress({ status: "done", ids, month });
+      setProgress({ status: "done", ids, refunds: left, month });
       setError("We couldn't undo all of it. Please try again.");
     }
   }
@@ -210,7 +271,11 @@ function ImportPage() {
         <Card className="grid justify-items-center gap-4 py-12 text-center">
           <CircleCheck className="size-8 text-success" aria-hidden />
           <output className="text-xl font-semibold">
-            {formatCount(progress.ids.length, "transaction")} added
+            {formatCount(
+              progress.ids.length + progress.refunds.length,
+              "transaction",
+            )}{" "}
+            added
           </output>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <TextLink
@@ -220,7 +285,9 @@ function ImportPage() {
             </TextLink>
             <Button
               variant="secondary"
-              onClick={() => void undo(progress.ids, progress.month)}
+              onClick={() =>
+                void undo(progress.ids, progress.refunds, progress.month)
+              }
             >
               Undo
             </Button>
@@ -347,7 +414,7 @@ function ImportPage() {
   }
 
   function renderConfirmation() {
-    if (!result || result.transactions.length === 0)
+    if (!result || result.transactions.length + result.refunds.length === 0)
       return (
         <p className="text-muted">
           There's nothing to add yet. Check that the right columns are picked.
@@ -368,60 +435,82 @@ function ImportPage() {
       );
     if (!newTransactions) return <Skeleton className="h-40" />;
 
-    const duplicateCount = result.transactions.length - newTransactions.length;
+    const newItems = [
+      ...newTransactions,
+      ...matchedRefunds.map(({ refund, expense: { categoryId } }) => ({
+        ...refund,
+        categoryId,
+        refundOf: "",
+      })),
+    ];
+    const duplicateCount =
+      result.transactions.length -
+      newTransactions.length +
+      result.refunds.length -
+      newRefunds.length;
+    const unmatchedCount = newRefunds.length - matchedRefunds.length;
     return (
       <>
         <h2 className="text-lg font-semibold">
-          {newTransactions.length === 0
-            ? "You already have all of these"
-            : `${formatCount(newTransactions.length, "transaction")} to add`}
+          {newItems.length > 0 &&
+            `${formatCount(newItems.length, "transaction")} to add`}
+          {newItems.length === 0 &&
+            (unmatchedCount > 0
+              ? "Nothing to add"
+              : "You already have all of these")}
         </h2>
-        {duplicateCount > 0 && newTransactions.length > 0 && (
+        {duplicateCount > 0 && newItems.length > 0 && (
           <p className="mt-1 text-sm text-muted">
             {duplicateCount} already there, so{" "}
             {duplicateCount === 1 ? "it" : "they"} won't be added again.
           </p>
         )}
-        {newTransactions.length > 0 && (
+        {unmatchedCount > 0 && (
+          <p className="mt-1 text-sm text-muted">
+            {formatCount(unmatchedCount, "refund")} will be left out, because we
+            can't find the expense{" "}
+            {unmatchedCount === 1 ? "it's for" : "they're for"}, or it's already
+            refunded.
+          </p>
+        )}
+        {newItems.length > 0 && (
           <>
             <ul className="mt-3 divide-y divide-border tabular-nums">
-              {newTransactions
-                .slice(0, previewCount)
-                .map((transaction, index) => (
-                  <li key={index} className="flex items-center gap-3 py-2.5">
-                    <span className="min-w-0 flex-1">
-                      <span className="block wrap-anywhere font-medium">
-                        {getTransactionTitle(transaction, categories)}
-                      </span>
-                      <span className="block wrap-anywhere text-sm text-muted">
-                        {[formatDate(transaction.date), transaction.note]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
+              {newItems.slice(0, previewCount).map((transaction, index) => (
+                <li key={index} className="flex items-center gap-3 py-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block wrap-anywhere font-medium">
+                      {getTransactionTitle(transaction, categories)}
                     </span>
-                    <span
-                      className={cn(
-                        "font-semibold",
-                        getSign(transaction, categories) === "+" &&
-                          "text-success",
-                      )}
-                    >
-                      {getSign(transaction, categories)}
-                      <Amount paise={transaction.amountInPaise} exact />
+                    <span className="block wrap-anywhere text-sm text-muted">
+                      {[formatDate(transaction.date), transaction.note]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
-                  </li>
-                ))}
+                  </span>
+                  <span
+                    className={cn(
+                      "font-semibold",
+                      getSign(transaction, categories) === "+" &&
+                        "text-success",
+                    )}
+                  >
+                    {getSign(transaction, categories)}
+                    <Amount paise={transaction.amountInPaise} exact />
+                  </span>
+                </li>
+              ))}
             </ul>
-            {newTransactions.length > previewCount && (
+            {newItems.length > previewCount && (
               <p className="mt-2 text-sm text-muted">
-                And {newTransactions.length - previewCount} more.
+                And {newItems.length - previewCount} more.
               </p>
             )}
             <Button
-              onClick={() => void addAll(newTransactions)}
+              onClick={() => void addAll(newTransactions, matchedRefunds)}
               className="mt-5"
             >
-              Add {formatCount(newTransactions.length, "transaction")}
+              Add {formatCount(newItems.length, "transaction")}
             </Button>
           </>
         )}

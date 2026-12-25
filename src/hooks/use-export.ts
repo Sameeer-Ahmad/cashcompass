@@ -1,4 +1,9 @@
-import { getDocsFromServer } from "firebase/firestore";
+import {
+  getDocsFromServer,
+  query,
+  where,
+  type QueryConstraint,
+} from "firebase/firestore";
 import { useState } from "react";
 import { useUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -8,6 +13,7 @@ import { getToday } from "@/lib/dates";
 import { getUserCollection } from "@/lib/firestore";
 import { formatCount, getTryAgainText } from "@/lib/text";
 import {
+  getExpenseLabel,
   getTransactionTitle,
   readTransaction,
   type Transaction,
@@ -24,6 +30,7 @@ const headers = [
   "Goal",
   "Account",
   "To account",
+  "Refund for",
 ];
 
 function download(text: string, fileName: string) {
@@ -41,7 +48,7 @@ export function useExport() {
   const showToast = useToast();
   const [isExporting, setIsExporting] = useState(false);
 
-  function toRow(transaction: Transaction) {
+  function toRow(transaction: Transaction, expenses: Transaction[]) {
     const { date, amountInPaise, note, month, accountId } = transaction;
     const title = getTransactionTitle(transaction, categories);
     const amount = (amountInPaise / 100).toFixed(2);
@@ -60,6 +67,7 @@ export function useExport() {
         "",
         account,
         "",
+        "",
       ];
 
     if (transaction.type === "transfer")
@@ -74,7 +82,26 @@ export function useExport() {
         "",
         account,
         getAccountName(transaction.toAccountId),
+        "",
       ];
+
+    if (transaction.type === "refund") {
+      const { categoryId, refundOf } = transaction;
+      const expense = expenses.find(({ id }) => id === refundOf);
+      return [
+        date,
+        "Refund",
+        categories.find(({ id }) => id === categoryId)?.name ?? "",
+        amount,
+        "",
+        note,
+        month,
+        "",
+        account,
+        "",
+        expense ? getExpenseLabel(expense) : "",
+      ];
+    }
 
     const { categoryId, paymentMethodId, goalId, toAccountId } = transaction;
     const category = categories.find(({ id }) => id === categoryId);
@@ -91,40 +118,61 @@ export function useExport() {
       goal?.name ?? "",
       account,
       getAccountName(toAccountId),
+      "",
     ];
   }
 
-  function exportTransactions(transactions: Transaction[]) {
+  async function load(...filters: QueryConstraint[]) {
+    const found = await getDocsFromServer(
+      query(getUserCollection(uid, "transactions"), ...filters),
+    );
+    return found.docs.map((item) =>
+      readTransaction({ ...item.data(), id: item.id } as Transaction),
+    );
+  }
+
+  function save(transactions: Transaction[], expenses: Transaction[]) {
     if (transactions.length === 0) {
       showToast({ message: "There's nothing to download yet" });
       return;
     }
     const rows = transactions
       .toSorted((a, b) => a.date.localeCompare(b.date))
-      .map((transaction) => toRow(transaction).map(escapeFormula));
+      .map((transaction) => toRow(transaction, expenses).map(escapeFormula));
     download(toCsv([headers, ...rows]), `cashcompass-${getToday()}.csv`);
     showToast({
       message: `${formatCount(rows.length, "transaction")} downloaded`,
     });
   }
 
+  function showError() {
+    showToast({
+      tone: "error",
+      message: "We couldn't get your transactions",
+      description: getTryAgainText(),
+    });
+  }
+
+  async function exportTransactions(transactions: Transaction[]) {
+    try {
+      // What a refund is for can be from an earlier month.
+      const hasRefunds = transactions.some(({ type }) => type === "refund");
+      const expenses = hasRefunds
+        ? await load(where("refundedInPaise", ">", 0))
+        : [];
+      save(transactions, expenses);
+    } catch {
+      showError();
+    }
+  }
+
   async function exportEverything() {
     setIsExporting(true);
     try {
-      const all = await getDocsFromServer(
-        getUserCollection(uid, "transactions"),
-      );
-      exportTransactions(
-        all.docs.map((item) =>
-          readTransaction({ ...item.data(), id: item.id } as Transaction),
-        ),
-      );
+      const all = await load();
+      save(all, all);
     } catch {
-      showToast({
-        tone: "error",
-        message: "We couldn't get your transactions",
-        description: getTryAgainText(),
-      });
+      showError();
     }
     setIsExporting(false);
   }

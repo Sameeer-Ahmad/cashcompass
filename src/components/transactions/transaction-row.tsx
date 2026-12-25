@@ -1,4 +1,4 @@
-import { Ellipsis, Pencil, Trash2 } from "lucide-react";
+import { Ellipsis, Pencil, Trash2, Undo2 } from "lucide-react";
 import { TransactionBadge } from "@/components/transactions/transaction-badge";
 import { Amount } from "@/components/ui/amount";
 import { Menu } from "@/components/ui/menu";
@@ -30,7 +30,7 @@ export function TransactionRow({
   accountId,
 }: TransactionRowProps) {
   const { categories, paymentMethods, accounts } = useUserData();
-  const { openEdit, confirmDelete } = useTransactionDialog();
+  const { openEdit, openRefunds, confirmDelete } = useTransactionDialog();
   const title = getTransactionTitle(transaction, categories);
   const hasColumns = day === undefined;
 
@@ -60,6 +60,12 @@ export function TransactionRow({
   ]
     .filter(Boolean)
     .join(" · ");
+
+  const { amountInPaise } = transaction;
+  const refunded =
+    transaction.type === "expense" ? transaction.refundedInPaise : 0;
+  // Money put away isn't spent, so there's nothing to refund.
+  const canRefund = transaction.type === "expense" && sign === "−";
 
   if (accountId)
     sign = getBalanceChange(transaction, accountId) > 0 ? "+" : "−";
@@ -105,7 +111,18 @@ export function TransactionRow({
           )}
         >
           {sign}
-          <Amount paise={transaction.amountInPaise} exact />
+          <Amount paise={amountInPaise} exact />
+          {refunded > 0 && (
+            <span className="block text-right text-xs font-medium text-success">
+              {refunded === amountInPaise ? (
+                "Refunded"
+              ) : (
+                <>
+                  <Amount paise={refunded} exact /> refunded
+                </>
+              )}
+            </span>
+          )}
         </span>
       </button>
       <Menu
@@ -117,6 +134,15 @@ export function TransactionRow({
             icon: Pencil,
             onSelect: () => openEdit(transaction),
           },
+          ...(canRefund
+            ? [
+                {
+                  label: refunded > 0 ? "Refunds" : "Add refund",
+                  icon: Undo2,
+                  onSelect: () => openRefunds(transaction.id),
+                },
+              ]
+            : []),
           {
             label: "Delete",
             icon: Trash2,

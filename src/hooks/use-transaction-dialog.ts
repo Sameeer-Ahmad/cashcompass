@@ -28,6 +28,7 @@ export type NewTransaction = {
 type TransactionDialog = {
   openNew: (start?: NewTransaction) => void;
   openEdit: (transaction: Transaction) => void;
+  openRefunds: (expenseId: string) => void;
   confirmDelete: (transaction: Transaction) => void;
 };
 
