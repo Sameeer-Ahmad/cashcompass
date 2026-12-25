@@ -7,6 +7,7 @@ import {
   type ToggleEvent,
 } from "react";
 import { NavLink } from "react-router";
+import { popoverClass } from "@/components/ui/popover-class";
 import { cn } from "@/lib/cn";
 
 type MenuItem = { label: string; icon?: LucideIcon } & (
@@ -16,14 +17,24 @@ type MenuItem = { label: string; icon?: LucideIcon } & (
 type MenuProps = {
   label: string;
   trigger: ReactNode;
-  items: MenuItem[];
+  header?: ReactNode;
+  items?: MenuItem[];
+  // Shown with a line between them.
+  groups?: MenuItem[][];
   className?: string;
 };
 
 const itemClass =
-  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm font-medium -outline-offset-2 hover:bg-border focus:bg-border disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-50 aria-[current=page]:font-bold aria-[current=page]:[&_svg]:text-link";
+  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm font-medium -outline-offset-2 hover:bg-foreground/5 transition-colors focus-visible:bg-foreground/5 disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-50 [&_svg]:text-muted aria-[current=page]:font-bold aria-[current=page]:[&_svg]:text-link";
 
-export function Menu({ label, trigger, items, className }: MenuProps) {
+export function Menu({
+  label,
+  trigger,
+  header,
+  items = [],
+  groups = [items],
+  className,
+}: MenuProps) {
   const id = useId();
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -66,6 +77,44 @@ export function Menu({ label, trigger, items, className }: MenuProps) {
     enabledItems[next]?.focus();
   }
 
+  function renderItem(item: MenuItem) {
+    const icon = item.icon && <item.icon className="size-5" aria-hidden />;
+
+    if ("to" in item)
+      return (
+        <NavLink
+          key={item.label}
+          to={item.to}
+          role="menuitem"
+          tabIndex={-1}
+          onClick={closeMenu}
+          className={itemClass}
+        >
+          {icon}
+          {item.label}
+        </NavLink>
+      );
+
+    const { disabled, onSelect } = item;
+    return (
+      <button
+        key={item.label}
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        disabled={disabled}
+        onClick={() => {
+          closeMenu();
+          onSelect();
+        }}
+        className={itemClass}
+      >
+        {icon}
+        {item.label}
+      </button>
+    );
+  }
+
   return (
     <>
       <button
@@ -74,7 +123,7 @@ export function Menu({ label, trigger, items, className }: MenuProps) {
         aria-label={label}
         aria-haspopup="menu"
         className={cn(
-          "inline-flex size-11 cursor-pointer items-center justify-center rounded-lg hover:bg-border",
+          "inline-flex size-11 cursor-pointer items-center justify-center rounded-lg hover:bg-foreground/5",
           className,
         )}
       >
@@ -89,44 +138,17 @@ export function Menu({ label, trigger, items, className }: MenuProps) {
         tabIndex={-1}
         onToggle={handleToggle}
         onKeyDown={handleKeyDown}
-        className="m-auto min-w-48 rounded-xl border border-border bg-card p-1 text-foreground shadow-lg supports-[position-area:bottom]:mx-0 supports-[position-area:bottom]:my-1 [position-area:bottom_span-left] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]"
+        className={cn(
+          popoverClass,
+          "min-w-48 divide-y divide-border overflow-hidden",
+        )}
       >
-        {items.map((item) => {
-          const content = (
-            <>
-              {item.icon && <item.icon className="size-5" aria-hidden />}
-              {item.label}
-            </>
-          );
-
-          return "to" in item ? (
-            <NavLink
-              key={item.label}
-              to={item.to}
-              role="menuitem"
-              tabIndex={-1}
-              onClick={closeMenu}
-              className={itemClass}
-            >
-              {content}
-            </NavLink>
-          ) : (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              disabled={item.disabled}
-              onClick={() => {
-                closeMenu();
-                item.onSelect();
-              }}
-              className={itemClass}
-            >
-              {content}
-            </button>
-          );
-        })}
+        {header}
+        {groups.map((group, index) => (
+          <div key={index} className="p-1">
+            {group.map(renderItem)}
+          </div>
+        ))}
       </div>
     </>
   );

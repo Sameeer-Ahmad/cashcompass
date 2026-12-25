@@ -5,7 +5,7 @@ export type AuthState =
   | { status: "loading" }
   | { status: "error" }
   | { status: "signedOut"; previousUid?: string }
-  | { status: "unverified" | "onboarding" | "ready"; user: User };
+  | { status: "unverified" | "onboarding" | "ready" | "deleting"; user: User };
 
 type Auth = AuthState & { finishOnboarding: (user: User) => void };
 

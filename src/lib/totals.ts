@@ -1,0 +1,37 @@
+import type { Category, CategoryType } from "@/lib/categories";
+import { countDays, getFirstDay, getLastDay, getMonth } from "@/lib/dates";
+import type { Transaction } from "@/lib/transactions";
+
+export function getTotals(transactions: Transaction[], categories: Category[]) {
+  const types = new Map(categories.map(({ id, type }) => [id, type]));
+  const byType: Record<CategoryType, number> = {
+    bills: 0,
+    needs: 0,
+    wants: 0,
+    savings: 0,
+  };
+  let received = 0;
+
+  for (const transaction of transactions) {
+    if (transaction.type === "income") received += transaction.amountInPaise;
+    // An unknown category still counts, so the totals always add up.
+    else
+      byType[types.get(transaction.categoryId) ?? "wants"] +=
+        transaction.amountInPaise;
+  }
+
+  const spent = byType.bills + byType.needs + byType.wants;
+  const saved = byType.savings;
+  return { received, spent, saved, left: received - spent - saved, byType };
+}
+
+export type Totals = ReturnType<typeof getTotals>;
+
+// What can be spent each day until the month ends, counting today.
+export function getDailyAllowance(left: number, month: string, today: string) {
+  const thisMonth = getMonth(today);
+  if (month < thisMonth || left < 0) return undefined;
+  const start = month === thisMonth ? today : getFirstDay(month);
+  const days = countDays(start, getLastDay(month));
+  return { perDay: Math.floor(left / days), days };
+}

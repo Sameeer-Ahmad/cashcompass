@@ -18,6 +18,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 
 let testEnv: RulesTestEnvironment;
@@ -31,15 +32,21 @@ before(async () => {
 
 after(() => testEnv.cleanup());
 
+type AccessOptions = {
+  of?: string | null;
+  emailVerified?: boolean;
+  minutesSinceLogin?: number;
+};
+
 function profileAs(
   uid: string | null,
-  {
-    of = uid,
-    emailVerified = true,
-  }: { of?: string | null; emailVerified?: boolean } = {},
+  { of = uid, emailVerified = true, minutesSinceLogin = 0 }: AccessOptions = {},
 ) {
   const context = uid
-    ? testEnv.authenticatedContext(uid, { email_verified: emailVerified })
+    ? testEnv.authenticatedContext(uid, {
+        email_verified: emailVerified,
+        auth_time: Math.floor(Date.now() / 1000) - minutesSinceLogin * 60,
+      })
     : testEnv.unauthenticatedContext();
   return doc(context.firestore(), `users/${of}`);
 }
@@ -113,12 +120,48 @@ test("unverified users can't read or change their own profile", async () => {
   );
 });
 
-test("profiles can't be listed, deleted or replaced", async () => {
+test("profiles can't be listed or replaced", async () => {
   const uid = await createProfile();
   const profile = profileAs(uid);
   await assertFails(getDocs(collection(profile.firestore, "users")));
-  await assertFails(deleteDoc(profile));
   await assertFails(setDoc(profile, validProfile()));
+});
+
+test("profiles and payment methods are only deleted soon after a login", async () => {
+  const uid = await createProfile();
+  await assertSucceeds(
+    setDoc(itemAs(uid, "paymentMethods"), validItems.paymentMethods),
+  );
+
+  const late = { minutesSinceLogin: 11 };
+  await assertFails(deleteDoc(profileAs(uid, late)));
+  await assertFails(deleteDoc(itemAs(uid, "paymentMethods", late)));
+  await assertFails(deleteDoc(profileAs(uid, { emailVerified: false })));
+
+  const recent = { minutesSinceLogin: 9 };
+  await assertSucceeds(deleteDoc(itemAs(uid, "paymentMethods", recent)));
+  await assertSucceeds(deleteDoc(profileAs(uid, recent)));
+});
+
+const plan = {
+  unit: "percent",
+  needs: 52.5,
+  wants: 25,
+  investments: 10,
+  emergency: 5,
+  other: 5,
+};
+
+test("profiles can have settings and a plan", async () => {
+  const profile = profileAs(await createProfile());
+  for (const settings of [
+    { payday: "end", weekStart: "sunday", cardMode: "bill", plan },
+    { payday: "start", weekStart: "monday", cardMode: "purchases", plan: null },
+    { plan: { ...plan, unit: "rupees", needs: 5_000_000 } },
+  ])
+    await assertSucceeds(
+      updateDoc(profile, { ...settings, updatedAt: serverTimestamp() }),
+    );
 });
 
 const longAgo = Timestamp.fromMillis(0);
@@ -136,6 +179,15 @@ const invalidFields = {
   "a made-up creation time": { createdAt: longAgo },
   "a made-up update time": { updatedAt: longAgo },
   "an unknown field": { email: "asha@example.com" },
+  "an unknown payday": { payday: "friday" },
+  "an unknown week start": { weekStart: "friday" },
+  "an unknown card mode": { cardMode: "both" },
+  "a plan as text": { plan: "50/30/20" },
+  "a plan with an unknown unit": { plan: { ...plan, unit: "dollars" } },
+  "a target above 100%": { plan: { ...plan, needs: 101 } },
+  "a negative target": { plan: { ...plan, wants: -1 } },
+  "a plan with a missing target": { plan: { unit: "percent", needs: 50 } },
+  "a plan with an unknown field": { plan: { ...plan, fun: 5 } },
 };
 
 for (const [name, fields] of Object.entries(invalidFields)) {
@@ -166,8 +218,320 @@ test("profiles can have the smallest and largest values", async () => {
 test("every other path is denied, even for verified users", async () => {
   const uid = await createProfile();
   const { firestore: db } = profileAs(uid);
-  for (const path of ["anything/else", `users/${uid}/transactions/one`]) {
+  for (const path of ["anything/else", `users/${uid}/anything/else`]) {
     await assertFails(getDoc(doc(db, path)));
     await assertFails(setDoc(doc(db, path), { name: "Asha" }));
   }
+});
+
+const times = { createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+
+const expense = {
+  type: "expense",
+  amountInPaise: 15_050,
+  date: "2026-12-25",
+  month: "2026-12",
+  note: "Lunch",
+  categoryId: "food",
+  paymentMethodId: "upi",
+  goalId: null,
+  ...times,
+};
+
+const income = {
+  type: "income",
+  amountInPaise: 5_000_000,
+  date: "2026-12-01",
+  month: "2026-12",
+  note: "",
+  source: "salary",
+  ...times,
+};
+
+const validItems = {
+  transactions: expense,
+  categories: {
+    name: "Food",
+    type: "needs",
+    icon: "meal",
+    order: 0,
+    isArchived: false,
+    monthlyLimitInPaise: null,
+    ...times,
+  },
+  paymentMethods: { name: "UPI", order: 0, ...times },
+  budgets: {
+    month: "2026-12",
+    categoryId: "food",
+    amountInPaise: 500_000,
+    updatedAt: serverTimestamp(),
+  },
+  goals: {
+    name: "New laptop",
+    targetInPaise: 6_000_000,
+    startingAmountInPaise: 0,
+    startMonth: "2026-12",
+    endMonth: "2027-05",
+    categoryId: "other-savings",
+    ...times,
+  },
+  bills: {
+    name: "Rent",
+    categoryId: "rent",
+    amountInPaise: 1_500_000,
+    billDay: null,
+    dueDay: 5,
+    isActive: true,
+    addedOn: "2026-12-25",
+    ...times,
+  },
+};
+
+function itemAs(
+  uid: string | null,
+  collectionName: string,
+  options?: AccessOptions,
+) {
+  const profile = profileAs(uid, options);
+  // The id of a limit says which month and category it's for.
+  const id = collectionName === "budgets" ? "2026-12_food" : "one";
+  return doc(profile, collectionName, id);
+}
+
+for (const [name, item] of Object.entries(validItems)) {
+  test(`verified users can add, list and change their own ${name}`, async () => {
+    const own = itemAs(randomUUID(), name);
+    await assertSucceeds(setDoc(own, item));
+    await assertSucceeds(getDocs(own.parent));
+    await assertSucceeds(updateDoc(own, { updatedAt: serverTimestamp() }));
+  });
+
+  test(`nobody else can read or change ${name}`, async () => {
+    const uid = randomUUID();
+    await assertSucceeds(setDoc(itemAs(uid, name), item));
+
+    for (const stranger of [
+      itemAs(randomUUID(), name, { of: uid }),
+      itemAs(null, name, { of: uid }),
+      itemAs(uid, name, { emailVerified: false }),
+    ]) {
+      await assertFails(getDoc(stranger));
+      await assertFails(getDocs(stranger.parent));
+      await assertFails(setDoc(stranger, item));
+      await assertFails(updateDoc(stranger, { updatedAt: serverTimestamp() }));
+      await assertFails(deleteDoc(stranger));
+      await assertFails(setDoc(doc(stranger.parent, "two"), item));
+    }
+  });
+}
+
+test("everything except payment methods can be deleted at any time", async () => {
+  const uid = randomUUID();
+  const { paymentMethods: _, ...deletable } = validItems;
+  for (const [name, item] of Object.entries(deletable)) {
+    await assertSucceeds(setDoc(itemAs(uid, name), item));
+    await assertSucceeds(
+      deleteDoc(itemAs(uid, name, { minutesSinceLogin: 600 })),
+    );
+  }
+});
+
+function deletedAccountAs(uid: string | null, options?: AccessOptions) {
+  const profile = profileAs(uid, options);
+  return doc(profile.firestore, "deletedAccounts", profile.id);
+}
+
+const deletion = { deletedAt: serverTimestamp() };
+
+async function deleteAccount(uid: string) {
+  const profile = profileAs(uid);
+  const batch = writeBatch(profile.firestore);
+  batch.set(doc(profile.firestore, "deletedAccounts", uid), deletion);
+  batch.delete(profile);
+  await assertSucceeds(batch.commit());
+}
+
+test("old logins can't bring back a deleted account", async () => {
+  const uid = await createProfile();
+  for (const [name, item] of Object.entries(validItems))
+    await assertSucceeds(setDoc(itemAs(uid, name), item));
+  await deleteAccount(uid);
+
+  for (const login of [{ minutesSinceLogin: 30 }, { minutesSinceLogin: 0 }]) {
+    await assertFails(setDoc(profileAs(uid, login), validProfile()));
+    for (const [name, item] of Object.entries(validItems)) {
+      const old = itemAs(uid, name, login);
+      await assertFails(updateDoc(old, { updatedAt: serverTimestamp() }));
+      if (name !== "budgets")
+        await assertFails(setDoc(doc(old.parent, "two"), item));
+    }
+  }
+
+  for (const name of Object.keys(validItems)) {
+    await assertSucceeds(deleteDoc(itemAs(uid, name)));
+    await assertFails(
+      setDoc(itemAs(uid, name), validItems[name as keyof typeof validItems]),
+    );
+  }
+});
+
+test("a deleted account stays deleted", async () => {
+  const uid = await createProfile();
+  await deleteAccount(uid);
+  await assertSucceeds(getDoc(deletedAccountAs(uid)));
+  await assertFails(deleteDoc(deletedAccountAs(uid)));
+  await assertFails(
+    updateDoc(deletedAccountAs(uid), { deletedAt: deleteField() }),
+  );
+  // Trying again after a failed deletion marks it once more.
+  await deleteAccount(uid);
+});
+
+test("only the owner can mark an account as deleted, soon after a login", async () => {
+  const uid = await createProfile();
+  for (const mark of [
+    deletedAccountAs(randomUUID(), { of: uid }),
+    deletedAccountAs(null, { of: uid }),
+    deletedAccountAs(uid, { emailVerified: false }),
+    deletedAccountAs(uid, { minutesSinceLogin: 11 }),
+  ])
+    await assertFails(setDoc(mark, deletion));
+
+  const own = deletedAccountAs(uid);
+  await assertFails(setDoc(own, { deletedAt: longAgo }));
+  await assertFails(setDoc(own, { ...deletion, name: "Asha" }));
+  await assertFails(getDoc(deletedAccountAs(randomUUID(), { of: uid })));
+  await assertFails(getDocs(own.parent));
+  await assertSucceeds(
+    updateDoc(profileAs(uid), { updatedAt: serverTimestamp() }),
+  );
+});
+
+test("large imports can be saved in one go", async () => {
+  const transactions = itemAs(randomUUID(), "transactions").parent;
+  const batch = writeBatch(transactions.firestore);
+  for (let index = 0; index < 400; index++)
+    batch.set(doc(transactions, `row-${index}`), expense);
+  await assertSucceeds(batch.commit());
+});
+
+const invalidItems = {
+  transactions: {
+    "no amount": { amountInPaise: 0 },
+    "a negative amount": { amountInPaise: -100 },
+    "a fraction of a paisa": { amountInPaise: 100.5 },
+    "an amount as text": { amountInPaise: "100" },
+    "an amount above the limit": { amountInPaise: 100_000_000_001 },
+    "a date that doesn't exist": { date: "2026-02-31", month: "2026-02" },
+    "a date that moves to the next month": {
+      date: "2026-02-31",
+      month: "2026-03",
+    },
+    "a date in another format": { date: "25-12-2026" },
+    "the wrong month": { month: "2026-11" },
+    "an expense in the next month": { month: "2027-01" },
+    "a long note": { note: "a".repeat(201) },
+    "an unknown type": { type: "transfer" },
+    "no category": { categoryId: "" },
+    "a missing payment method": { paymentMethodId: deleteField() },
+    "a source on an expense": { source: "salary" },
+    "an empty goal": { goalId: "" },
+    "a missing goal": { goalId: deleteField() },
+  },
+  categories: {
+    "a blank name": { name: " " },
+    "a long name": { name: "a".repeat(61) },
+    "an unknown type": { type: "fun" },
+    "no icon": { icon: "" },
+    "an order as text": { order: "1" },
+    "archived as text": { isArchived: "no" },
+    "a limit of zero": { monthlyLimitInPaise: 0 },
+    "a limit with a fraction of a paisa": { monthlyLimitInPaise: 100.5 },
+    "a limit on savings": { type: "savings", monthlyLimitInPaise: 100 },
+  },
+  paymentMethods: {
+    "a blank name": { name: " " },
+    "a long name": { name: "a".repeat(41) },
+    "an order as text": { order: "1" },
+  },
+  budgets: {
+    "another month than its id": { month: "2026-11" },
+    "another category than its id": { categoryId: "rent" },
+    "a limit of zero": { amountInPaise: 0 },
+    "a limit as text": { amountInPaise: "500" },
+  },
+  goals: {
+    "a blank name": { name: " " },
+    "no target": { targetInPaise: 0 },
+    "a full start": { startingAmountInPaise: 6_000_000 },
+    "a negative start": { startingAmountInPaise: -1 },
+    "a month that doesn't exist": { endMonth: "2027-13" },
+    "an end before its start": { endMonth: "2026-11" },
+    "no category": { categoryId: "" },
+  },
+  bills: {
+    "a blank name": { name: " " },
+    "no amount": { amountInPaise: 0 },
+    "no due day": { dueDay: null },
+    "a due day after the 31st": { dueDay: 32 },
+    "a bill day before the 1st": { billDay: 0 },
+    "active as text": { isActive: "yes" },
+    "a start in another format": { addedOn: "25-12-2026" },
+  },
+};
+
+for (const [name, cases] of Object.entries(invalidItems)) {
+  const invalidCases = {
+    ...cases,
+    // Limits don't have a creation time, so there it's an unknown field.
+    "a made-up creation time": { createdAt: longAgo },
+    "a made-up update time": { updatedAt: longAgo },
+    "an unknown field": { isAdmin: true },
+  };
+  for (const [problem, fields] of Object.entries(invalidCases))
+    test(`${name} can't have ${problem}`, async () => {
+      const item = validItems[name as keyof typeof validItems];
+      const added = itemAs(randomUUID(), name);
+      await assertFails(setDoc(added, { ...item, ...fields }, { merge: true }));
+
+      const existing = itemAs(randomUUID(), name);
+      await assertSucceeds(setDoc(existing, item));
+      await assertFails(
+        updateDoc(existing, { updatedAt: serverTimestamp(), ...fields }),
+      );
+    });
+}
+
+test("limits, goals and bills can have their other valid values", async () => {
+  const add = (name: keyof typeof validItems, fields: object) =>
+    setDoc(itemAs(randomUUID(), name), { ...validItems[name], ...fields });
+
+  await assertSucceeds(add("transactions", { goalId: "one" }));
+  await assertSucceeds(add("categories", { monthlyLimitInPaise: 100 }));
+  await assertSucceeds(add("budgets", { amountInPaise: null }));
+  await assertSucceeds(add("goals", { startingAmountInPaise: 5_999_999 }));
+  await assertSucceeds(add("goals", { endMonth: "2026-12" }));
+  await assertSucceeds(add("bills", { billDay: 31, dueDay: 1 }));
+  await assertSucceeds(add("bills", { isActive: false }));
+});
+
+test("only a salary from the 20th can count in the next month", async () => {
+  const add = (fields: object) =>
+    setDoc(itemAs(randomUUID(), "transactions"), { ...income, ...fields });
+
+  await assertSucceeds(add({}));
+  await assertSucceeds(add({ date: "2028-02-29", month: "2028-02" }));
+  await assertSucceeds(add({ date: "2026-11-30", month: "2026-12" }));
+  await assertSucceeds(add({ date: "2026-12-20", month: "2027-01" }));
+  await assertSucceeds(add({ date: "2026-12-31", month: "2027-01" }));
+  await assertSucceeds(add({ date: "2027-01-31", month: "2027-02" }));
+
+  await assertFails(add({ date: "2026-12-19", month: "2027-01" }));
+  await assertFails(add({ date: "2026-12-31", month: "2027-02" }));
+  await assertFails(add({ date: "2026-12-31", month: "2026-11" }));
+  await assertFails(
+    add({ date: "2026-12-31", month: "2027-01", source: "bonus" }),
+  );
+  await assertFails(add({ source: "lottery" }));
+  await assertFails(add({ categoryId: "food" }));
 });

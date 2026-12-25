@@ -1,16 +1,78 @@
 import { signOut } from "firebase/auth";
-import { CircleUser, LogOut } from "lucide-react";
+import { CreditCard, FileUp, LogOut, Tags } from "lucide-react";
+import { useState } from "react";
 import { Menu } from "@/components/ui/menu";
+import { useUser } from "@/hooks/use-auth";
+import { useUserData } from "@/hooks/use-user-data";
+import { cn } from "@/lib/cn";
 import { auth } from "@/lib/firebase";
 
 export function AccountMenu() {
+  const { email } = useUser();
+  const { name } = useUserData().profile;
+
   return (
     <Menu
-      label="Account"
-      trigger={<CircleUser className="size-5" aria-hidden />}
-      items={[
-        { label: "Log out", icon: LogOut, onSelect: () => signOut(auth) },
+      label={`Account: ${name}`}
+      trigger={<Avatar name={name} className="size-8 text-sm" />}
+      header={
+        <div className="flex w-72 items-center gap-3 bg-linear-to-br from-hero to-hero-end p-4 text-hero-foreground">
+          <Avatar
+            name={name}
+            className="size-12 text-lg ring-2 ring-hero-foreground/30"
+          />
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{name}</p>
+            <p className="truncate text-sm text-hero-muted">{email}</p>
+          </div>
+        </div>
+      }
+      groups={[
+        [
+          { label: "My categories", icon: Tags, to: "/settings/categories" },
+          {
+            label: "My payment methods",
+            icon: CreditCard,
+            to: "/settings/payment-methods",
+          },
+          {
+            label: "Import transactions",
+            icon: FileUp,
+            to: "/settings/import",
+          },
+        ],
+        [{ label: "Log out", icon: LogOut, onSelect: () => signOut(auth) }],
       ]}
     />
+  );
+}
+
+type AvatarProps = { name: string; className: string };
+
+// The Google photo, or the first letter of the name without one.
+function Avatar({ name, className }: AvatarProps) {
+  const { photoURL } = useUser();
+  const [hasFailed, setHasFailed] = useState(false);
+  const [initial] = name.toUpperCase();
+
+  if (photoURL && !hasFailed)
+    return (
+      <img
+        src={photoURL}
+        alt=""
+        referrerPolicy="no-referrer"
+        onError={() => setHasFailed(true)}
+        className={cn("shrink-0 rounded-full object-cover", className)}
+      />
+    );
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full bg-primary font-bold text-on-primary",
+        className,
+      )}
+    >
+      {initial}
+    </span>
   );
 }

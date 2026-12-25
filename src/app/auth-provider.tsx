@@ -11,8 +11,8 @@ async function getStatus(user: User) {
     await user.getIdToken(true);
   }
 
-  const { hasProfile } = await import("@/features/profile/profile");
-  return (await hasProfile(user.uid)) ? "ready" : "onboarding";
+  const { getAccountStatus } = await import("@/lib/profile");
+  return getAccountStatus(user.uid);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

@@ -2,6 +2,7 @@ import { Ellipsis } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 import { navItems } from "@/components/layout/nav-items";
 import { Menu } from "@/components/ui/menu";
+import { useMonth } from "@/hooks/use-month";
 import { cn } from "@/lib/cn";
 
 const tabs = navItems.filter((item) => item.inTabBar);
@@ -12,6 +13,7 @@ const tabClass =
 
 export function TabBar() {
   const { pathname } = useLocation();
+  const { monthSearch } = useMonth();
   const isMoreActive = moreItems.some(({ to }) => pathname.startsWith(to));
 
   return (
@@ -22,7 +24,7 @@ export function TabBar() {
       <ul className="flex px-2">
         {tabs.map(({ to, label, icon: Icon }) => (
           <li key={to} className="flex flex-auto">
-            <NavLink to={to} className={tabClass}>
+            <NavLink to={to + monthSearch} className={tabClass}>
               <Icon className="size-5" aria-hidden />
               {label}
             </NavLink>
@@ -37,7 +39,10 @@ export function TabBar() {
                 More
               </>
             }
-            items={moreItems}
+            items={moreItems.map((item) => ({
+              ...item,
+              to: item.to + monthSearch,
+            }))}
             className={cn(
               tabClass,
               "hover:bg-transparent",

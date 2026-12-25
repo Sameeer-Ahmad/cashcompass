@@ -4,6 +4,8 @@
 @theme {
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
 
+  --radius-lg: 0.625rem;
+
   --color-*: initial;
   --color-background: light-dark(#f5f6f8, #111213);
   --color-card: light-dark(#ffffff, #1b1e21);
@@ -11,15 +13,65 @@
   --color-border-strong: light-dark(#c5cbc9, #50585b);
   --color-foreground: light-dark(#111917, #f3f5f4);
   --color-muted: light-dark(#5b6663, #b4bcb9);
-  --color-primary: light-dark(#0b3b33, #3ddba7);
+  --color-primary: light-dark(#0f7f61, #3ddba7);
   --color-on-primary: light-dark(#ffffff, #111213);
   --color-brand: light-dark(#0f8a68, #3ddba7);
-  --color-link: light-dark(#0b7a5b, #3ddba7);
+  --color-link: light-dark(#0a7055, #3ddba7);
   --color-success: light-dark(#0b7a5b, #3ddba7);
   --color-warning: light-dark(#8a5200, #f5b94a);
   --color-danger: light-dark(#b3261e, #ff8a80);
   --color-logo: light-dark(#0b3b33, #f3f5f4);
   --color-gold: light-dark(#f0a81c, #ffc247);
+  --color-hero: light-dark(#0c6b52, #0b3b33);
+  --color-hero-end: light-dark(#0e7459, #11574a);
+  --color-hero-foreground: #ffffff;
+  --color-hero-muted: light-dark(#d8efe6, #c3d8d1);
+  --color-hero-accent: light-dark(#8ff0cc, #3ddba7);
+  --color-hero-danger: light-dark(#ffd9d5, #ffb0a8);
+  --color-chart-received: light-dark(#bf7f0a, #d9962a);
+  --color-chart-bills: light-dark(#0e93a6, #1ba7b3);
+  --color-chart-needs: light-dark(#2b63dc, #3f7df0);
+  --color-chart-wants: light-dark(#c65a8a, #d0609f);
+  --color-chart-savings: light-dark(#7353d2, #9a80f2);
+
+  --animate-rise: rise 0.35s ease-out backwards;
+  --animate-grow-up: grow-up 0.5s ease-out backwards;
+  --animate-draw: draw 0.7s ease-out backwards;
+  --animate-reveal: reveal 0.7s ease-out backwards;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 0.75rem;
+    }
+  }
+
+  @keyframes grow-up {
+    from {
+      scale: 1 0;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dasharray: 0 100;
+    }
+  }
+
+  @keyframes reveal {
+    from {
+      clip-path: inset(-1rem 100% -1rem 0);
+    }
+
+    to {
+      clip-path: inset(-1rem -1rem -1rem 0);
+    }
+  }
+}
+
+@position-try --centered {
+  position-area: none;
+  margin: auto;
 }
 
 @layer base {
@@ -35,11 +87,70 @@
     color-scheme: dark;
   }
 
+  /* The page behind an open dialog stays still. */
+  :root:has(dialog:modal) {
+    overflow: hidden;
+  }
+
   body {
     @apply bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground;
   }
 
+  /* Popups fade both ways. The browser removes them once they have faded out. */
+  dialog,
+  [popover],
+  ::backdrop {
+    opacity: 0;
+    transition-property: opacity, translate, display, overlay;
+    transition-duration: 0.2s;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog,
+  [popover] {
+    translate: 0 0.75rem;
+    pointer-events: none;
+  }
+
+  dialog[open],
+  :popover-open {
+    opacity: 1;
+    translate: 0;
+    pointer-events: auto;
+
+    &::backdrop {
+      opacity: 1;
+    }
+  }
+
+  @starting-style {
+    dialog[open],
+    :popover-open {
+      opacity: 0;
+      translate: 0 0.75rem;
+    }
+
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;
+  }
+
+  /* On top of the field's own border, so there is only one. */
+  :is(input, select, textarea):focus-visible {
+    outline-offset: -1px;
   }
 }
