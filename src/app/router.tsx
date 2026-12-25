@@ -114,6 +114,11 @@ export const router = createBrowserRouter([
             path: "/forgot-password",
             lazy: () => import("@/features/auth/forgot-password-page"),
           },
+          // Not behind a guard, so it can still say that the account is gone.
+          {
+            path: "/settings/delete-account",
+            lazy: () => import("@/features/auth/delete-account-page"),
+          },
         ],
       },
       { path: "*", lazy: () => import("@/app/not-found-page") },

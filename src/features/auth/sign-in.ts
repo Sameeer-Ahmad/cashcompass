@@ -14,7 +14,8 @@ import { app, auth, createAuth } from "@/lib/firebase";
 // - Safari and phones block Google's popup unless its script is ready before the
 //   click, and this keeps the script off every other page.
 // - The app redirects as soon as it knows the user, so signup can finish first.
-const signInAuth = createAuth(initializeApp(app.options, "sign-in"), {
+export const signInApp = initializeApp(app.options, "sign-in");
+export const signInAuth = createAuth(signInApp, {
   popupRedirectResolver: browserPopupRedirectResolver,
 });
 

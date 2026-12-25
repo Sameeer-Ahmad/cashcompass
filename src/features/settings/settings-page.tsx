@@ -151,6 +151,14 @@ function SettingsPage() {
               Log out
             </Button>
           </Row>
+          <Row
+            title="Delete account"
+            hint="Removes your account and everything in it, for good."
+          >
+            <TextLink to="/settings/delete-account" className="text-danger">
+              Delete account
+            </TextLink>
+          </Row>
         </Section>
       </Sheet>
     </>
