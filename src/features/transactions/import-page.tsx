@@ -1,20 +1,458 @@
-import { FileUp } from "lucide-react";
+import {
+  doc,
+  serverTimestamp,
+  writeBatch,
+  type WriteBatch,
+} from "firebase/firestore";
+import { CircleCheck, FileUp } from "lucide-react";
+import { useState } from "react";
+import { CategoryOptions } from "@/components/category-options";
 import { PageHeader } from "@/components/layout/page-header";
+import { Amount } from "@/components/ui/amount";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
+import { FormMessage } from "@/components/ui/form-message";
+import { SelectField } from "@/components/ui/select-field";
+import { Sheet, SheetSection } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TextLink } from "@/components/ui/text-link";
+import {
+  decodeFile,
+  fieldNames,
+  fields,
+  maxFileSize,
+  maxRows,
+  readTable,
+  readTransactions,
+  removeDuplicates,
+  type Columns,
+  type Field,
+  type Table,
+} from "@/features/transactions/import-file";
+import { useUser } from "@/hooks/use-auth";
+import { useMonth } from "@/hooks/use-month";
+import { useTransactions } from "@/hooks/use-transactions";
+import { useUserData } from "@/hooks/use-user-data";
+import { formatDate } from "@/lib/dates";
+import { db, getNewId, getUserCollection } from "@/lib/firestore";
+import { formatCount, getTryAgainText } from "@/lib/text";
+import {
+  getTransactionTitle,
+  type TransactionDetails,
+} from "@/lib/transactions";
+
+const batchSize = 250;
+const previewCount = 8;
+const problemCount = 20;
+
+type Progress =
+  | { status: "choosing" }
+  | { status: "saving"; added: number; total: number }
+  | { status: "done"; ids: string[]; month: string }
+  | { status: "undoing" }
+  | { status: "undone" };
+
+async function readFile(file: File): Promise<Table | string> {
+  if (file.size > maxFileSize) return "That file is too big. Use up to 5 MB.";
+  const text = decodeFile(new Uint8Array(await file.arrayBuffer()));
+  if (text === undefined)
+    return "That isn't a CSV file. In Excel or Google Sheets, save it as CSV first.";
+  const table = readTable(text);
+  if (!table) return "We couldn't find any transactions in that file.";
+  if (table.rows.length > maxRows)
+    return `That file has more than ${maxRows} rows. Split it into smaller files.`;
+  return table;
+}
 
 function ImportPage() {
+  const { uid } = useUser();
+  const { thisMonth } = useMonth();
+  const { profile, categories, paymentMethods, goals } = useUserData();
+  const [table, setTable] = useState<Table>();
+  const [error, setError] = useState<string>();
+  const [progress, setProgress] = useState<Progress>({ status: "choosing" });
+  const [pickedCategories, setPickedCategories] = useState<
+    Record<string, string>
+  >({});
+  const [paymentMethodId, setPaymentMethodId] = useState(paymentMethods[0].id);
+
+  const result =
+    table &&
+    readTransactions(table, {
+      categories,
+      paymentMethods,
+      goals,
+      payday: profile.payday,
+      paymentMethodId,
+      pickedCategories,
+    });
+
+  // Every month in the file, to find what was already added.
+  const months = result?.transactions.map(({ month }) => month).toSorted();
+  const existing = useTransactions(
+    months?.length ? { from: months[0], to: months[months.length - 1] } : null,
+  );
+  const newTransactions =
+    result && existing.status === "ready"
+      ? removeDuplicates(result.transactions, existing.transactions)
+      : undefined;
+
+  async function chooseFile(file?: File) {
+    if (!file) return;
+    setError(undefined);
+    setTable(undefined);
+    setPickedCategories({});
+    setProgress({ status: "choosing" });
+    const found = await readFile(file).catch(
+      () => "We couldn't open that file. Please try again.",
+    );
+    if (typeof found === "string") setError(found);
+    else setTable(found);
+  }
+
+  async function saveInBatches<Item>(
+    items: Item[],
+    write: (batch: WriteBatch, item: Item) => void,
+    onProgress?: (done: number) => void,
+  ) {
+    for (let start = 0; start < items.length; start += batchSize) {
+      if (!navigator.onLine) throw new Error("offline");
+      const batch = writeBatch(db);
+      const part = items.slice(start, start + batchSize);
+      for (const item of part) write(batch, item);
+      await batch.commit();
+      onProgress?.(start + part.length);
+    }
+  }
+
+  async function addAll(transactions: TransactionDetails[]) {
+    const collection = getUserCollection(uid, "transactions");
+    const items = transactions.map((details) => ({
+      details,
+      id: getNewId(uid, "transactions"),
+    }));
+    const total = items.length;
+    let added = 0;
+    setError(undefined);
+    setProgress({ status: "saving", added, total });
+
+    try {
+      await saveInBatches(
+        items,
+        (batch, { id, details }) =>
+          batch.set(doc(collection, id), {
+            ...details,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }),
+        (done) => {
+          added = done;
+          setProgress({ status: "saving", added, total });
+        },
+      );
+      const lastMonth = transactions
+        .map(({ month }) => month)
+        .toSorted()
+        .at(-1);
+      setProgress({
+        status: "done",
+        ids: items.map(({ id }) => id),
+        month: lastMonth ?? thisMonth,
+      });
+    } catch {
+      setProgress({ status: "choosing" });
+      setError(
+        `${added} of ${formatCount(total, "transaction")} added. ${getTryAgainText()} Nothing is added twice.`,
+      );
+    }
+  }
+
+  async function undo(ids: string[], month: string) {
+    const collection = getUserCollection(uid, "transactions");
+    setError(undefined);
+    setProgress({ status: "undoing" });
+    try {
+      await saveInBatches(ids, (batch, id) =>
+        batch.delete(doc(collection, id)),
+      );
+      setProgress({ status: "undone" });
+    } catch {
+      setProgress({ status: "done", ids, month });
+      setError("We couldn't undo all of it. Please try again.");
+    }
+  }
+
+  function renderResult() {
+    if (progress.status === "done")
+      return (
+        <Card className="grid justify-items-center gap-4 py-12 text-center">
+          <CircleCheck className="size-8 text-success" aria-hidden />
+          <output className="text-xl font-semibold">
+            {formatCount(progress.ids.length, "transaction")} added
+          </output>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <TextLink
+              to={`/transactions${progress.month === thisMonth ? "" : `?month=${progress.month}`}`}
+            >
+              See your transactions
+            </TextLink>
+            <Button
+              variant="secondary"
+              onClick={() => void undo(progress.ids, progress.month)}
+            >
+              Undo
+            </Button>
+          </div>
+        </Card>
+      );
+    if (progress.status === "saving" || progress.status === "undoing")
+      return (
+        <Card>
+          <output>
+            {progress.status === "undoing"
+              ? "Removing them again…"
+              : `Adding… ${progress.added} of ${progress.total}. Keep this page open.`}
+          </output>
+        </Card>
+      );
+    if (progress.status === "undone")
+      return (
+        <Card>
+          <output>Undone. Nothing from that file is left.</output>
+        </Card>
+      );
+    if (!table || !result) return null;
+
+    return (
+      <Sheet>
+        <ColumnPicker
+          table={table}
+          onChange={(columns) => setTable({ ...table, columns })}
+        />
+        {(result.unknownCategories.length > 0 ||
+          result.transactions.some(({ type }) => type === "expense")) && (
+          <SheetSection>
+            <h2 className="text-lg font-semibold">Fill in what's missing</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Paid with, when the file doesn't say"
+                value={paymentMethodId}
+                onChange={(event) => setPaymentMethodId(event.target.value)}
+              >
+                {paymentMethods.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </SelectField>
+              {result.unknownCategories.map(
+                ({ key, name, count, suggestedId }) => (
+                  <SelectField
+                    key={key}
+                    label={`${name ? `Category for "${name}"` : "Category for rows without one"} (${count})`}
+                    value={pickedCategories[key] ?? suggestedId}
+                    onChange={(event) =>
+                      setPickedCategories({
+                        ...pickedCategories,
+                        [key]: event.target.value,
+                      })
+                    }
+                  >
+                    <CategoryOptions
+                      categories={categories.filter(
+                        ({ isArchived }) => !isArchived,
+                      )}
+                    />
+                  </SelectField>
+                ),
+              )}
+            </div>
+          </SheetSection>
+        )}
+        {result.problems.length > 0 && (
+          <SheetSection>
+            <h2 className="text-lg font-semibold">
+              {formatCount(result.problems.length, "row")} will be left out
+            </h2>
+            <ul className="mt-2 divide-y divide-border text-sm">
+              {result.problems
+                .slice(0, problemCount)
+                .map(({ row, reason }, index) => (
+                  <li key={index} className="py-2.5 wrap-anywhere">
+                    <span className="font-medium">{reason}</span>
+                    <span className="block text-muted">{row}</span>
+                  </li>
+                ))}
+            </ul>
+            {result.problems.length > problemCount && (
+              <p className="mt-2 text-sm text-muted">
+                And {result.problems.length - problemCount} more.
+              </p>
+            )}
+          </SheetSection>
+        )}
+        <SheetSection>{renderConfirmation()}</SheetSection>
+      </Sheet>
+    );
+  }
+
+  function renderConfirmation() {
+    if (!result || result.transactions.length === 0)
+      return (
+        <p className="text-muted">
+          There's nothing to add yet. Check that the right columns are picked.
+        </p>
+      );
+    if (existing.status === "error")
+      return (
+        <div role="alert">
+          <p>We couldn't check what you already have, so nothing was added.</p>
+          <Button
+            variant="secondary"
+            onClick={() => window.location.reload()}
+            className="mt-4"
+          >
+            Try again
+          </Button>
+        </div>
+      );
+    if (!newTransactions) return <Skeleton className="h-40" />;
+
+    const duplicateCount = result.transactions.length - newTransactions.length;
+    return (
+      <>
+        <h2 className="text-lg font-semibold">
+          {newTransactions.length === 0
+            ? "You already have all of these"
+            : `${formatCount(newTransactions.length, "transaction")} to add`}
+        </h2>
+        {duplicateCount > 0 && newTransactions.length > 0 && (
+          <p className="mt-1 text-sm text-muted">
+            {duplicateCount} already there, so{" "}
+            {duplicateCount === 1 ? "it" : "they"} won't be added again.
+          </p>
+        )}
+        {newTransactions.length > 0 && (
+          <>
+            <ul className="mt-3 divide-y divide-border tabular-nums">
+              {newTransactions
+                .slice(0, previewCount)
+                .map((transaction, index) => (
+                  <li key={index} className="flex items-center gap-3 py-2.5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">
+                        {getTransactionTitle(transaction, categories)}
+                      </span>
+                      <span className="block truncate text-sm text-muted">
+                        {[formatDate(transaction.date), transaction.note]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    <span
+                      className={
+                        transaction.type === "income"
+                          ? "font-semibold text-success"
+                          : "font-semibold"
+                      }
+                    >
+                      {transaction.type === "income" ? "+" : "−"}
+                      <Amount paise={transaction.amountInPaise} exact />
+                    </span>
+                  </li>
+                ))}
+            </ul>
+            {newTransactions.length > previewCount && (
+              <p className="mt-2 text-sm text-muted">
+                And {newTransactions.length - previewCount} more.
+              </p>
+            )}
+            <Button
+              onClick={() => void addAll(newTransactions)}
+              className="mt-5"
+            >
+              Add {formatCount(newTransactions.length, "transaction")}
+            </Button>
+          </>
+        )}
+      </>
+    );
+  }
+
+  const isBusy = progress.status === "saving" || progress.status === "undoing";
+
   return (
     <>
-      <PageHeader title="Import transactions" />
+      <PageHeader
+        title="Import transactions"
+        description="Add a bank statement or a file you downloaded from CashCompass."
+      />
       <Card>
-        <EmptyState
-          icon={FileUp}
-          title="Nothing here yet"
-          description="You will be able to add transactions from a file here."
-        />
+        <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong p-4 text-center hover:bg-foreground/5 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-brand">
+          <FileUp className="size-6 text-muted" aria-hidden />
+          <span className="font-semibold">
+            {table ? "Choose another file" : "Choose a CSV file"}
+          </span>
+          <span className="text-sm text-muted">
+            It's read on this device. Nothing is added until you confirm.
+          </span>
+          <input
+            type="file"
+            accept=".csv,.tsv,.txt,text/csv"
+            disabled={isBusy}
+            onChange={(event) => {
+              void chooseFile(event.target.files?.[0]);
+              // Lets them pick the same file again after changing it.
+              event.target.value = "";
+            }}
+            className="sr-only"
+          />
+        </label>
       </Card>
+      {error && <FormMessage>{error}</FormMessage>}
+      {renderResult()}
     </>
+  );
+}
+
+function ColumnPicker({
+  table,
+  onChange,
+}: {
+  table: Table;
+  onChange: (columns: Columns) => void;
+}) {
+  const { headers, rows, columns } = table;
+
+  function changeColumn(field: Field, text: string) {
+    onChange({ ...columns, [field]: text === "" ? undefined : Number(text) });
+  }
+
+  return (
+    <SheetSection>
+      <h2 className="text-lg font-semibold">Check the columns</h2>
+      <p className="mt-1 text-sm text-muted">
+        We found {formatCount(rows.length, "row")}. Change a column if we
+        guessed it wrong.
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {fieldNames.map((field) => (
+          <SelectField
+            key={field}
+            label={fields[field].label}
+            value={columns[field] ?? ""}
+            onChange={(event) => changeColumn(field, event.target.value)}
+          >
+            <option value="">Not in the file</option>
+            {headers.map((header, index) => (
+              <option key={index} value={index}>
+                {header || `Column ${index + 1}`}
+              </option>
+            ))}
+          </SelectField>
+        ))}
+      </div>
+    </SheetSection>
   );
 }
 
