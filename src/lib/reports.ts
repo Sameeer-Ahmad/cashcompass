@@ -7,30 +7,41 @@ import {
   getWeekday,
 } from "@/lib/dates";
 import { getSpentByCategory } from "@/lib/limits";
-import { getTotals } from "@/lib/totals";
+import { getMonthRange, type Period } from "@/lib/period";
+import { getTotals, hasMoney } from "@/lib/totals";
 import { getSpending, type Transaction } from "@/lib/transactions";
 
-export function getMonthTrends(
+// "none" is everything without an account, and "" is everything.
+export function filterByAccount(
+  transactions: Transaction[],
+  accountId: string,
+) {
+  if (!accountId) return transactions;
+  const wanted = accountId === "none" ? null : accountId;
+  return transactions.filter((transaction) => transaction.accountId === wanted);
+}
+
+export function getTrends(
   transactions: Transaction[],
   categories: Category[],
-  months: string[],
+  periods: Period[],
 ) {
-  const trends = months.map((month) => ({
-    month,
-    ...getTotals(
-      transactions.filter((transaction) => transaction.month === month),
-      categories,
-    ),
-  }));
-  // The months before someone started are left out.
-  const first = trends.findIndex(
-    ({ received, spent, saved, refunded }) =>
-      received + spent + saved + refunded > 0,
-  );
+  const trends = periods.map((period) => {
+    const { from, to } = getMonthRange(period);
+    return {
+      period,
+      ...getTotals(
+        transactions.filter(({ month }) => month >= from && month <= to),
+        categories,
+      ),
+    };
+  });
+  // The ones before someone started are left out.
+  const first = trends.findIndex(hasMoney);
   return first === -1 ? [] : trends.slice(first);
 }
 
-export type MonthTrend = ReturnType<typeof getMonthTrends>[number];
+export type Trend = ReturnType<typeof getTrends>[number];
 
 export type CategoryChange = { category: Category; difference: number };
 

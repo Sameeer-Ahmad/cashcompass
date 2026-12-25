@@ -14,7 +14,7 @@ import {
   formatShortMonth,
   getDayOfMonth,
 } from "@/lib/dates";
-import { formatPercent } from "@/lib/money";
+import { formatChange } from "@/lib/money";
 import { getTotals, type Totals } from "@/lib/totals";
 import type { Transaction } from "@/lib/transactions";
 
@@ -185,7 +185,7 @@ export function PeriodComparison({
                     <Amount paise={row.now} />
                   </td>
                   <td className="py-2 pl-2 text-muted">
-                    {getChange(row.now, row.before)}
+                    {formatChange(row.now, row.before)}
                   </td>
                 </tr>
               ))}
@@ -195,13 +195,4 @@ export function PeriodComparison({
       )}
     </Card>
   );
-}
-
-function getChange(now: number, before: number) {
-  if (before === 0) return "New";
-  // More came back than was spent, so there's no sensible percentage.
-  if (before < 0 || now < 0) return "–";
-  const percent = formatPercent(Math.abs(now - before), before);
-  if (percent === "0%") return "Same";
-  return `${percent} ${now > before ? "more" : "less"}`;
 }

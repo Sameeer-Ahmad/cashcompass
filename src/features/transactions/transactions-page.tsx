@@ -68,7 +68,7 @@ function TransactionsPage() {
   const [showsAllDays, setShowsAllDays] = useState(false);
 
   const previousPeriod = getPreviousPeriod(period);
-  const comparedUntil = getComparedUntil(period, today);
+  const comparedUntil = getComparedUntil(period, previousPeriod, today);
 
   const list = useTransactions(getMonthRange(period));
   const previousList = useTransactions(
