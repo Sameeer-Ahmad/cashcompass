@@ -1,14 +1,14 @@
-import { Download } from "lucide-react";
+import { Download, Landmark } from "lucide-react";
 import { useState } from "react";
 import { flushSync } from "react-dom";
+import { useLocation } from "react-router";
 import { PageHeader } from "@/components/layout/page-header";
 import { PeriodPicker } from "@/components/period-picker";
 import {
   EmptyMonth,
   TransactionsError,
 } from "@/components/transactions/month-messages";
-import { TransactionRow } from "@/components/transactions/transaction-row";
-import { Amount } from "@/components/ui/amount";
+import { TransactionColumns } from "@/components/transactions/transaction-row";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,14 +21,18 @@ import {
   PeriodComparison,
   PeriodSummary,
 } from "@/features/transactions/period-summary";
+import { SetAccountDialog } from "@/features/transactions/set-account-dialog";
+import { TransactionDay } from "@/features/transactions/transaction-days";
 import { TransactionFilters } from "@/features/transactions/transaction-filters";
+import { useTransactionActions } from "@/features/transactions/use-transaction-actions";
 import { useExport } from "@/hooks/use-export";
 import { useMonth } from "@/hooks/use-month";
 import { usePeriod } from "@/hooks/use-period";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useUserData } from "@/hooks/use-user-data";
+import { isActive } from "@/lib/accounts";
 import { cn } from "@/lib/cn";
-import { formatDay, formatMonth } from "@/lib/dates";
+import { formatMonth } from "@/lib/dates";
 import {
   getComparedUntil,
   getMonthRange,
@@ -38,28 +42,29 @@ import {
 } from "@/lib/period";
 import { formatCount } from "@/lib/text";
 import { getTotals } from "@/lib/totals";
-import type { Transaction } from "@/lib/transactions";
+import { groupByDay, type Transaction } from "@/lib/transactions";
 
 // A year has hundreds of transactions, so older days are shown on request.
 const daysAtFirst = 40;
 
-function groupByDay(transactions: Transaction[]) {
-  const days = new Map<string, Transaction[]>();
-  for (const transaction of transactions) {
-    const day = days.get(transaction.date);
-    if (day) day.push(transaction);
-    else days.set(transaction.date, [transaction]);
-  }
-  return [...days];
-}
+type StartState = {
+  accountId: string;
+  dates: { from: string; to: string };
+} | null;
 
 function TransactionsPage() {
   const { month, today } = useMonth();
-  const { categories } = useUserData();
-  const choice = usePeriod();
+  const { categories, accounts } = useUserData();
+  const { setAccount } = useTransactionActions();
+  const start: StartState = useLocation().state;
+  const choice = usePeriod(start?.dates);
   const { period, isOneMonth } = choice;
   const { exportTransactions } = useExport();
-  const [filters, setFilters] = useState<Filters>(noFilters);
+  const [filters, setFilters] = useState<Filters>({
+    ...noFilters,
+    accountId: start?.accountId ?? "",
+  });
+  const [isSettingAccount, setIsSettingAccount] = useState(false);
   const [showsAllDays, setShowsAllDays] = useState(false);
 
   const previousPeriod = getPreviousPeriod(period);
@@ -148,16 +153,35 @@ function TransactionsPage() {
             {formatCount(found.length, "transaction")}
           </output>
           {found.length > 0 && (
-            <Button
-              variant="link"
-              onClick={() => exportTransactions(found)}
-              className="px-0"
-            >
-              <Download className="size-4" aria-hidden />
-              Download
-            </Button>
+            <div className="flex items-center gap-5">
+              {filters.accountId === "none" && accounts.some(isActive) && (
+                <Button
+                  variant="link"
+                  onClick={() => setIsSettingAccount(true)}
+                  className="px-0"
+                >
+                  <Landmark className="size-4" aria-hidden />
+                  Set account
+                </Button>
+              )}
+              <Button
+                variant="link"
+                onClick={() => exportTransactions(found)}
+                className="px-0"
+              >
+                <Download className="size-4" aria-hidden />
+                Download
+              </Button>
+            </div>
           )}
         </div>
+        {isSettingAccount && (
+          <SetAccountDialog
+            transactions={found}
+            onSave={(account) => setAccount(found, account)}
+            onClose={() => setIsSettingAccount(false)}
+          />
+        )}
 
         {found.length === 0 ? (
           <Card className="grid justify-items-center gap-4 py-12 text-center">
@@ -168,17 +192,9 @@ function TransactionsPage() {
           </Card>
         ) : (
           <Card className="grid grid-cols-1 px-2 py-2 md:px-4 md:py-3">
-            <div
-              aria-hidden
-              className="flex items-center gap-3 px-2 py-2 pr-13 text-sm text-muted max-lg:hidden"
-            >
-              <span className="w-29">Date</span>
-              <span className="flex-1">Category</span>
-              <span className="w-36">Paid with</span>
-              <span className="w-32 text-right">Amount</span>
-            </div>
+            <TransactionColumns />
             {shownDays.map(([date, transactions]) => (
-              <Day
+              <TransactionDay
                 key={date}
                 date={date}
                 today={today}
@@ -201,6 +217,7 @@ function TransactionsPage() {
     <>
       <PageHeader
         title="Transactions"
+        description="Everything you spent, saved, received or moved, day by day."
         action={<PeriodPicker choice={choice} />}
       />
       {renderContent()}
@@ -208,60 +225,10 @@ function TransactionsPage() {
   );
 }
 
-function Day({
-  date,
-  today,
-  transactions,
-}: {
-  date: string;
-  today: string;
-  transactions: Transaction[];
-}) {
-  const { categories } = useUserData();
-  const { received, spent, saved } = getTotals(transactions, categories);
-  const out = spent + saved;
-
-  return (
-    <section
-      aria-labelledby={`day-${date}`}
-      className="border-border border-t py-1 max-lg:first-of-type:border-t-0 lg:grid lg:grid-cols-[8rem_1fr]"
-    >
-      <div className="flex items-baseline justify-between gap-3 px-2 pt-2 lg:block lg:pt-5">
-        <h2
-          id={`day-${date}`}
-          tabIndex={-1}
-          className="scroll-mt-20 text-sm font-semibold outline-none"
-        >
-          {formatDay(date, today)}
-        </h2>
-        {transactions.length > 1 && (
-          <p className="flex flex-wrap gap-x-3 text-sm text-muted tabular-nums">
-            {received > 0 && (
-              <span>
-                <Amount paise={received} exact /> in
-              </span>
-            )}
-            {out > 0 && (
-              <span>
-                <Amount paise={out} exact /> out
-              </span>
-            )}
-          </p>
-        )}
-      </div>
-      <ul className="min-w-0">
-        {transactions.map((transaction) => (
-          <TransactionRow key={transaction.id} transaction={transaction} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 function LoadingTransactions() {
   return (
     <output className="grid gap-4">
-      <span className="sr-only">Loading transactions</span>
+      <span className="sr-only">Loading your transactions</span>
       <Skeleton className="h-52" />
       <Skeleton className="h-11" />
       <Skeleton className="h-80" />

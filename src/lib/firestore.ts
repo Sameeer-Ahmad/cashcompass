@@ -4,7 +4,9 @@ import {
   connectFirestoreEmulator,
   deleteDoc,
   doc,
-  getFirestore,
+  initializeFirestore,
+  memoryLocalCache,
+  memoryLruGarbageCollector,
   onSnapshot,
   serverTimestamp,
   setDoc,
@@ -15,7 +17,13 @@ import {
 import { app, isEmulatorMode } from "@/lib/firebase";
 
 export function createDb(app: FirebaseApp) {
-  const db = getFirestore(app);
+  // Keeps what was loaded until the tab closes, so going back to a page only
+  // reads what changed.
+  const db = initializeFirestore(app, {
+    localCache: memoryLocalCache({
+      garbageCollector: memoryLruGarbageCollector(),
+    }),
+  });
   if (isEmulatorMode) connectFirestoreEmulator(db, "127.0.0.1", 8080);
   return db;
 }
@@ -31,9 +39,13 @@ export const userCollections = [
   "goals",
   "bills",
   "billPayments",
+  "accounts",
 ] as const;
 
 type UserCollection = (typeof userCollections)[number];
+
+// Firestore saves at most 500 changes at once.
+const batchSize = 250;
 
 export function getUserCollection(uid: string, name: UserCollection) {
   return collection(db, "users", uid, name);
@@ -87,6 +99,23 @@ export function createItems(
       updatedAt: serverTimestamp(),
     });
   return batch.commit();
+}
+
+export async function updateItems(
+  uid: string,
+  name: UserCollection,
+  ids: string[],
+  changes: object,
+) {
+  for (let start = 0; start < ids.length; start += batchSize) {
+    const batch = writeBatch(db);
+    for (const id of ids.slice(start, start + batchSize))
+      batch.update(doc(getUserCollection(uid, name), id), {
+        ...changes,
+        updatedAt: serverTimestamp(),
+      });
+    await batch.commit();
+  }
 }
 
 export function deleteItems(uid: string, items: Item[]) {

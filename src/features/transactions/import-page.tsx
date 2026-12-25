@@ -1,9 +1,4 @@
-import {
-  doc,
-  serverTimestamp,
-  writeBatch,
-  type WriteBatch,
-} from "firebase/firestore";
+import { doc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { CircleCheck, FileUp } from "lucide-react";
 import { useState } from "react";
 import { CategoryOptions } from "@/components/category-options";
@@ -33,15 +28,21 @@ import { useUser } from "@/hooks/use-auth";
 import { useMonth } from "@/hooks/use-month";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useUserData } from "@/hooks/use-user-data";
+import { isActive } from "@/lib/accounts";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
 import { db, getNewId, getUserCollection } from "@/lib/firestore";
 import { formatCount, getTryAgainText } from "@/lib/text";
 import {
+  getSign,
+  getToAccountId,
   getTransactionTitle,
   type TransactionDetails,
 } from "@/lib/transactions";
 
 const batchSize = 250;
+// firestore.rules looks up every account in a batch, and may do only 20 lookups.
+const accountsPerBatch = 8;
 const previewCount = 8;
 const problemCount = 20;
 
@@ -51,6 +52,33 @@ type Progress =
   | { status: "done"; ids: string[]; month: string }
   | { status: "undoing" }
   | { status: "undone" };
+
+function splitIntoBatches<Item extends { details: TransactionDetails }>(
+  items: Item[],
+) {
+  const batches: Item[][] = [];
+  let accounts = new Set<string | null>();
+  for (const item of items) {
+    const batch = batches.at(-1);
+    accounts.add(item.details.accountId).add(getToAccountId(item.details));
+    if (
+      !batch ||
+      batch.length === batchSize ||
+      accounts.size > accountsPerBatch
+    ) {
+      batches.push([item]);
+      accounts = new Set([
+        item.details.accountId,
+        getToAccountId(item.details),
+      ]);
+    } else batch.push(item);
+  }
+  return batches;
+}
+
+function checkOnline() {
+  if (!navigator.onLine) throw new Error("offline");
+}
 
 async function readFile(file: File): Promise<Table | string> {
   if (file.size > maxFileSize) return "That file is too big. Use up to 5 MB.";
@@ -67,7 +95,8 @@ async function readFile(file: File): Promise<Table | string> {
 function ImportPage() {
   const { uid } = useUser();
   const { thisMonth } = useMonth();
-  const { profile, categories, paymentMethods, goals } = useUserData();
+  const { profile, categories, paymentMethods, goals, accounts } =
+    useUserData();
   const [table, setTable] = useState<Table>();
   const [error, setError] = useState<string>();
   const [progress, setProgress] = useState<Progress>({ status: "choosing" });
@@ -75,6 +104,7 @@ function ImportPage() {
     Record<string, string>
   >({});
   const [paymentMethodId, setPaymentMethodId] = useState(paymentMethods[0].id);
+  const [accountId, setAccountId] = useState("");
 
   const result =
     table &&
@@ -82,8 +112,10 @@ function ImportPage() {
       categories,
       paymentMethods,
       goals,
+      accounts,
       payday: profile.payday,
       paymentMethodId,
+      accountId: accountId || null,
       pickedCategories,
     });
 
@@ -110,21 +142,6 @@ function ImportPage() {
     else setTable(found);
   }
 
-  async function saveInBatches<Item>(
-    items: Item[],
-    write: (batch: WriteBatch, item: Item) => void,
-    onProgress?: (done: number) => void,
-  ) {
-    for (let start = 0; start < items.length; start += batchSize) {
-      if (!navigator.onLine) throw new Error("offline");
-      const batch = writeBatch(db);
-      const part = items.slice(start, start + batchSize);
-      for (const item of part) write(batch, item);
-      await batch.commit();
-      onProgress?.(start + part.length);
-    }
-  }
-
   async function addAll(transactions: TransactionDetails[]) {
     const collection = getUserCollection(uid, "transactions");
     const items = transactions.map((details) => ({
@@ -137,19 +154,20 @@ function ImportPage() {
     setProgress({ status: "saving", added, total });
 
     try {
-      await saveInBatches(
-        items,
-        (batch, { id, details }) =>
+      for (const part of splitIntoBatches(items)) {
+        checkOnline();
+        const batch = writeBatch(db);
+        for (const { id, details } of part)
           batch.set(doc(collection, id), {
             ...details,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          }),
-        (done) => {
-          added = done;
-          setProgress({ status: "saving", added, total });
-        },
-      );
+          });
+        await batch.commit();
+        added += part.length;
+        setProgress({ status: "saving", added, total });
+      }
+
       const lastMonth = transactions
         .map(({ month }) => month)
         .toSorted()
@@ -172,9 +190,13 @@ function ImportPage() {
     setError(undefined);
     setProgress({ status: "undoing" });
     try {
-      await saveInBatches(ids, (batch, id) =>
-        batch.delete(doc(collection, id)),
-      );
+      for (let start = 0; start < ids.length; start += batchSize) {
+        checkOnline();
+        const batch = writeBatch(db);
+        for (const id of ids.slice(start, start + batchSize))
+          batch.delete(doc(collection, id));
+        await batch.commit();
+      }
       setProgress({ status: "undone" });
     } catch {
       setProgress({ status: "done", ids, month });
@@ -230,6 +252,7 @@ function ImportPage() {
           onChange={(columns) => setTable({ ...table, columns })}
         />
         {(result.unknownCategories.length > 0 ||
+          accounts.length > 0 ||
           result.transactions.some(({ type }) => type === "expense")) && (
           <SheetSection>
             <h2 className="text-lg font-semibold">Fill in what's missing</h2>
@@ -245,6 +268,20 @@ function ImportPage() {
                   </option>
                 ))}
               </SelectField>
+              {accounts.length > 0 && (
+                <SelectField
+                  label="Account, when the file doesn't say"
+                  value={accountId}
+                  onChange={(event) => setAccountId(event.target.value)}
+                >
+                  <option value="">No account</option>
+                  {accounts.filter(isActive).map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
               {result.unknownCategories.map(
                 ({ key, name, count, suggestedId }) => (
                   <SelectField
@@ -267,6 +304,19 @@ function ImportPage() {
                 ),
               )}
             </div>
+          </SheetSection>
+        )}
+        {result.unknownAccounts.length > 0 && (
+          <SheetSection>
+            <h2 className="text-lg font-semibold">
+              Some accounts aren't in CashCompass
+            </h2>
+            <p className="mt-1 text-muted wrap-anywhere">
+              {result.unknownAccounts.join(", ")}. Their transactions are added
+              without an account. To keep the account, add it in{" "}
+              <TextLink to="/accounts">Accounts</TextLink> with the same name
+              first.
+            </p>
           </SheetSection>
         )}
         {result.problems.length > 0 && (
@@ -340,23 +390,23 @@ function ImportPage() {
                 .map((transaction, index) => (
                   <li key={index} className="flex items-center gap-3 py-2.5">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">
+                      <span className="block wrap-anywhere font-medium">
                         {getTransactionTitle(transaction, categories)}
                       </span>
-                      <span className="block truncate text-sm text-muted">
+                      <span className="block wrap-anywhere text-sm text-muted">
                         {[formatDate(transaction.date), transaction.note]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
                     </span>
                     <span
-                      className={
-                        transaction.type === "income"
-                          ? "font-semibold text-success"
-                          : "font-semibold"
-                      }
+                      className={cn(
+                        "font-semibold",
+                        getSign(transaction, categories) === "+" &&
+                          "text-success",
+                      )}
                     >
-                      {transaction.type === "income" ? "+" : "−"}
+                      {getSign(transaction, categories)}
                       <Amount paise={transaction.amountInPaise} exact />
                     </span>
                   </li>
@@ -384,7 +434,7 @@ function ImportPage() {
   return (
     <>
       <PageHeader
-        title="Import transactions"
+        title="Add from a file"
         description="Add a bank statement or a file you downloaded from CashCompass."
       />
       <Card>

@@ -1,6 +1,7 @@
 import {
   CalendarCheck,
   ChartColumn,
+  Landmark,
   LayoutDashboard,
   ReceiptText,
   Settings,
@@ -23,17 +24,18 @@ export const navItems = [
     inTabBar: true,
     hasMonth: true,
   },
+  { to: "/accounts", label: "Bank & cash", icon: Landmark, inTabBar: false },
   {
     to: "/budgets",
-    label: "Budgets",
+    label: "Budget",
     icon: Wallet,
     inTabBar: true,
     hasMonth: true,
   },
-  { to: "/goals", label: "Goals", icon: Target, inTabBar: false },
+  { to: "/goals", label: "Savings goals", icon: Target, inTabBar: false },
   {
     to: "/bills",
-    label: "Bills",
+    label: "Monthly bills",
     icon: CalendarCheck,
     inTabBar: false,
     hasMonth: true,
@@ -42,6 +44,7 @@ export const navItems = [
     to: "/reports",
     label: "Reports",
     icon: ChartColumn,
+
     inTabBar: true,
     hasMonth: true,
   },

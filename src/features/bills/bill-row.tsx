@@ -8,12 +8,13 @@ import { PayBillDialog } from "@/features/bills/pay-bill-dialog";
 import { useMonth } from "@/hooks/use-month";
 import { useTransactionDialog } from "@/hooks/use-transaction-dialog";
 import { useUserData } from "@/hooks/use-user-data";
+import { isActive } from "@/lib/accounts";
 import {
+  getCardsToPay,
   getDueLabel,
   getPayDate,
   type Bill,
   type BillStatus,
-  type Expense,
 } from "@/lib/bills";
 import { cn } from "@/lib/cn";
 import { formatShortDate, getMonth } from "@/lib/dates";
@@ -41,7 +42,7 @@ export function BillRow({
     <li className="flex flex-wrap items-center gap-x-3 py-3 tabular-nums">
       <CategoryBadge name={category?.icon} type={category?.type} />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{bill.name}</p>
+        <p className="wrap-anywhere font-medium">{bill.name}</p>
         <div className="text-sm text-muted">{detail}</div>
       </div>
       <p className="font-semibold">
@@ -71,12 +72,12 @@ export function BillStatusRow({
 }: {
   status: BillStatus;
   payment?: Transaction;
-  possiblePayments: Expense[];
-  onPickPayment: (payment: Expense) => void;
+  possiblePayments: Transaction[];
+  onPickPayment: (payment: Transaction) => void;
   menuItems: MenuItems;
 }) {
   const { today } = useMonth();
-  const { categories } = useUserData();
+  const { categories, accounts } = useUserData();
   const { openNew, openEdit } = useTransactionDialog();
   const [isPaying, setIsPaying] = useState(false);
   const { bill, billDate, dueDate, state } = status;
@@ -104,8 +105,14 @@ export function BillStatusRow({
 
   // The amount and note can still be changed before it's saved.
   function addPayment() {
+    const cards = getCardsToPay(bill, accounts);
+    // What was bought with a card in Accounts already counts, so paying it back
+    // is a transfer.
+    const paysCard = cards.length > 0 && accounts.filter(isActive).length > 1;
+    const spendingKind = category?.type === "savings" ? "saved" : "spent";
     openNew({
-      kind: category?.type === "savings" ? "saved" : "spent",
+      kind: paysCard ? "transfer" : spendingKind,
+      toAccountId: cards.length === 1 ? cards[0].id : undefined,
       amountInPaise: bill.amountInPaise,
       date: getPayDate(dueDate, today),
       categoryId: bill.categoryId,

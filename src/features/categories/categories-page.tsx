@@ -1,4 +1,4 @@
-import { ArchiveRestore, Plus } from "lucide-react";
+import { Eye, Plus } from "lucide-react";
 import { useState } from "react";
 import { CategoryBadge } from "@/components/category-icon";
 import { PageHeader } from "@/components/layout/page-header";
@@ -71,9 +71,9 @@ function CategoriesPage() {
   function setArchived({ id, name }: Category, isArchived: boolean) {
     change(id, { isArchived });
     showToast({
-      message: isArchived ? `${name} archived` : `${name} is back`,
+      message: isArchived ? `${name} hidden` : `${name} is back`,
       description: isArchived
-        ? "Its past transactions still count."
+        ? "What you already added with it still counts."
         : undefined,
       action: {
         label: "Undo",
@@ -105,9 +105,9 @@ function CategoriesPage() {
           : {
               tone: "error",
               message: `${category.name} can't be deleted`,
-              description: "Its transactions need it. You can archive it.",
+              description: "Some transactions use it. You can hide it instead.",
               action: {
-                label: "Archive",
+                label: "Hide",
                 onSelect: () => setArchived(category, true),
               },
             },
@@ -169,9 +169,10 @@ function CategoriesPage() {
       </div>
       {archived.length > 0 && (
         <Card>
-          <h2 className="text-lg font-semibold">Archived</h2>
+          <h2 className="text-lg font-semibold">Hidden</h2>
           <p className="mb-2 text-sm text-muted">
-            You can't pick these, but their past transactions still count.
+            You can't pick these, but what you already added with them still
+            counts.
           </p>
           <ul>
             {archived.map((category) => (
@@ -180,16 +181,16 @@ function CategoriesPage() {
                 className="flex min-h-14 items-center gap-3"
               >
                 <CategoryBadge name={category.icon} type={category.type} />
-                <span className="min-w-0 flex-1 truncate font-medium">
+                <span className="min-w-0 flex-1 wrap-anywhere font-medium">
                   {category.name}
                 </span>
                 <Button
                   variant="secondary"
-                  aria-label={`Restore ${category.name}`}
+                  aria-label={`Bring back ${category.name}`}
                   onClick={() => setArchived(category, false)}
                 >
-                  <ArchiveRestore className="size-4" aria-hidden />
-                  Restore
+                  <Eye className="size-4" aria-hidden />
+                  Bring back
                 </Button>
               </li>
             ))}
@@ -215,7 +216,7 @@ function CategoriesPage() {
             void deleteCategory(deleting);
           }}
         >
-          Only a category without transactions can be deleted. You can archive
+          You can only delete a category that no transaction uses. You can hide
           the others.
         </ConfirmDialog>
       )}

@@ -7,7 +7,11 @@ import { escapeFormula, toCsv } from "@/lib/csv";
 import { getToday } from "@/lib/dates";
 import { getUserCollection } from "@/lib/firestore";
 import { formatCount, getTryAgainText } from "@/lib/text";
-import { getTransactionTitle, type Transaction } from "@/lib/transactions";
+import {
+  getTransactionTitle,
+  readTransaction,
+  type Transaction,
+} from "@/lib/transactions";
 
 const headers = [
   "Date",
@@ -18,6 +22,8 @@ const headers = [
   "Note",
   "Month",
   "Goal",
+  "Account",
+  "To account",
 ];
 
 function download(text: string, fileName: string) {
@@ -31,18 +37,46 @@ function download(text: string, fileName: string) {
 
 export function useExport() {
   const { uid } = useUser();
-  const { categories, paymentMethods, goals } = useUserData();
+  const { categories, paymentMethods, goals, accounts } = useUserData();
   const showToast = useToast();
   const [isExporting, setIsExporting] = useState(false);
 
   function toRow(transaction: Transaction) {
-    const { date, amountInPaise, note, month } = transaction;
+    const { date, amountInPaise, note, month, accountId } = transaction;
     const title = getTransactionTitle(transaction, categories);
     const amount = (amountInPaise / 100).toFixed(2);
+    const getAccountName = (accountId: string | null) =>
+      accounts.find(({ id }) => id === accountId)?.name ?? "";
+    const account = getAccountName(accountId);
     if (transaction.type === "income")
-      return [date, "Received", title, amount, "", note, month, ""];
+      return [
+        date,
+        "Received",
+        title,
+        amount,
+        "",
+        note,
+        month,
+        "",
+        account,
+        "",
+      ];
 
-    const { categoryId, paymentMethodId, goalId } = transaction;
+    if (transaction.type === "transfer")
+      return [
+        date,
+        "Transferred",
+        "",
+        amount,
+        "",
+        note,
+        month,
+        "",
+        account,
+        getAccountName(transaction.toAccountId),
+      ];
+
+    const { categoryId, paymentMethodId, goalId, toAccountId } = transaction;
     const category = categories.find(({ id }) => id === categoryId);
     const method = paymentMethods.find(({ id }) => id === paymentMethodId);
     const goal = goals.find(({ id }) => id === goalId);
@@ -55,6 +89,8 @@ export function useExport() {
       note,
       month,
       goal?.name ?? "",
+      account,
+      getAccountName(toAccountId),
     ];
   }
 
@@ -79,8 +115,8 @@ export function useExport() {
         getUserCollection(uid, "transactions"),
       );
       exportTransactions(
-        all.docs.map(
-          (item) => ({ ...item.data(), id: item.id }) as Transaction,
+        all.docs.map((item) =>
+          readTransaction({ ...item.data(), id: item.id } as Transaction),
         ),
       );
     } catch {

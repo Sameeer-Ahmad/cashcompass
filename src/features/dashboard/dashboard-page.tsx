@@ -117,6 +117,7 @@ function DashboardPage() {
       <PageHeader
         title={`${getGreeting()}, ${firstName}`}
         pageName="Dashboard"
+        description="How much you have left to spend, and where the rest went."
       />
       {renderContent()}
     </>

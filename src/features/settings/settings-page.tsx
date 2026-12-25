@@ -14,6 +14,7 @@ import { useSave } from "@/hooks/use-save";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
 import { useUserData } from "@/hooks/use-user-data";
+import { getTrackedCards } from "@/lib/accounts";
 import { auth } from "@/lib/firebase";
 import {
   getOptionalAmount,
@@ -33,9 +34,13 @@ const cardModeHints = {
   bill: "You only add the card bill when you pay it.",
 };
 
+const trackedCardHint =
+  "You track a card in Bank & cash, so what you buy with it counts right away, and paying it doesn't.";
+
 function SettingsPage() {
   const { uid, email } = useUser();
-  const { profile } = useUserData();
+  const { profile, accounts } = useUserData();
+  const hasCard = getTrackedCards(accounts).length > 0;
   const { theme, changeTheme } = useTheme();
   const { exportEverything, isExporting } = useExport();
   const save = useSave();
@@ -95,15 +100,20 @@ function SettingsPage() {
               }
             />
           </Row>
-          <Row title="Credit card" hint={cardModeHints[profile.cardMode]}>
-            <Segments
-              label="Credit card"
-              options={{ purchases: "Each purchase", bill: "Only the bill" }}
-              value={profile.cardMode}
-              onChange={(cardMode) =>
-                change({ cardMode }, "Card setting saved")
-              }
-            />
+          <Row
+            title="Credit card"
+            hint={hasCard ? trackedCardHint : cardModeHints[profile.cardMode]}
+          >
+            {!hasCard && (
+              <Segments
+                label="Credit card"
+                options={{ purchases: "Each purchase", bill: "Only the bill" }}
+                value={profile.cardMode}
+                onChange={(cardMode) =>
+                  change({ cardMode }, "Card setting saved")
+                }
+              />
+            )}
           </Row>
         </Section>
 
@@ -121,7 +131,7 @@ function SettingsPage() {
         <Section title="Your data">
           <Row
             title="Download everything"
-            hint="All your transactions as a CSV file. It isn't locked, so keep it somewhere safe."
+            hint="Everything you added, in a file you can open in Excel. It isn't locked, so keep it somewhere safe."
           >
             <Button
               variant="secondary"
@@ -136,7 +146,7 @@ function SettingsPage() {
             title="Add from a file"
             hint="A bank statement or a file from CashCompass."
           >
-            <TextLink to="/settings/import">Import transactions</TextLink>
+            <TextLink to="/settings/import">Choose a file</TextLink>
           </Row>
         </Section>
 

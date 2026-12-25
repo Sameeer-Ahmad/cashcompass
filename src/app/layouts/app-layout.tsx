@@ -35,9 +35,9 @@ function Layout() {
   const { openNew } = useTransactionDialog();
   const { pathname } = useLocation();
   const { monthSearch } = useMonth();
-  const hasMonth = navItems.some(
-    (item) => item.to === pathname && item.hasMonth,
-  );
+  const hasMonth =
+    pathname.startsWith("/accounts/") ||
+    navItems.some((item) => item.to === pathname && item.hasMonth);
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">

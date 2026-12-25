@@ -172,7 +172,11 @@ function ReportsPage() {
 
   return (
     <>
-      <PageHeader title="Reports" action={<PeriodPicker choice={choice} />} />
+      <PageHeader
+        title="Reports"
+        description="Where your money went, and how it compares with before."
+        action={<PeriodPicker choice={choice} />}
+      />
       {renderPeriod()}
       <Card>
         <MonthByMonth />

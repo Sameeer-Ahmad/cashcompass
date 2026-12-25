@@ -115,6 +115,7 @@ function OnboardingPage() {
               date,
               month: getSalaryMonth(date, payday),
               note: "",
+              accountId: null,
             }
           : undefined,
       );

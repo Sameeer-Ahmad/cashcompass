@@ -32,7 +32,8 @@ function BudgetsPage() {
   return (
     <>
       <PageHeader
-        title="Budgets"
+        title="Budget"
+        description="How much to spend and save each month, so your money lasts."
         action={
           <Segments
             label="View"

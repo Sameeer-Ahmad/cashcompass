@@ -3,14 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { closeDialog } from "@/hooks/use-modal";
 import { useUserData } from "@/hooks/use-user-data";
-import type { Expense } from "@/lib/bills";
 import { formatDate } from "@/lib/dates";
-import { getTransactionTitle } from "@/lib/transactions";
+import { getTransactionTitle, type Transaction } from "@/lib/transactions";
 
 type PayBillDialogProps = {
   billName: string;
-  payments: Expense[];
-  onPick: (payment: Expense) => void;
+  payments: Transaction[];
+  onPick: (payment: Transaction) => void;
   onAddNew: () => void;
   onClose: () => void;
 };
@@ -43,7 +42,7 @@ export function PayBillDialog({
                 className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left tabular-nums hover:bg-foreground/5"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">
+                  <span className="block wrap-anywhere font-medium">
                     {payment.note || getTransactionTitle(payment, categories)}
                   </span>
                   <span className="block text-sm text-muted">

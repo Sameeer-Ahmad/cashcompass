@@ -286,6 +286,16 @@ const validItems = {
     addedOn: "2026-12-25",
     ...times,
   },
+  accounts: {
+    name: "Salary account",
+    type: "bank",
+    openingBalanceInPaise: 2_500_000,
+    openingDate: "2026-12-01",
+    color: "blue",
+    description: "",
+    archivedOn: null,
+    ...times,
+  },
 };
 
 function itemAs(
@@ -409,10 +419,15 @@ test("only the owner can mark an account as deleted, soon after a login", async 
 });
 
 test("large imports can be saved in one go", async () => {
-  const transactions = itemAs(randomUUID(), "transactions").parent;
+  const uid = randomUUID();
+  await addAccounts(uid, ["bank"]);
+  const transactions = itemAs(uid, "transactions").parent;
   const batch = writeBatch(transactions.firestore);
   for (let index = 0; index < 400; index++)
-    batch.set(doc(transactions, `row-${index}`), expense);
+    batch.set(doc(transactions, `row-${index}`), {
+      ...expense,
+      accountId: "bank",
+    });
   await assertSucceeds(batch.commit());
 });
 
@@ -479,6 +494,19 @@ const invalidItems = {
     "active as text": { isActive: "yes" },
     "a start in another format": { addedOn: "25-12-2026" },
   },
+  accounts: {
+    "a blank name": { name: " " },
+    "an unknown type": { type: "loan" },
+    "no opening balance": { openingBalanceInPaise: null },
+    "an opening balance with a fraction": { openingBalanceInPaise: 10.5 },
+    "an opening balance above the limit": {
+      openingBalanceInPaise: 100_000_000_001,
+    },
+    "an opening date that doesn't exist": { openingDate: "2026-02-31" },
+    "an unknown colour": { color: "black" },
+    "a long description": { description: "a".repeat(201) },
+    "archived as true": { archivedOn: true },
+  },
 };
 
 for (const [name, cases] of Object.entries(invalidItems)) {
@@ -514,6 +542,151 @@ test("limits, goals and bills can have their other valid values", async () => {
   await assertSucceeds(add("goals", { endMonth: "2026-12" }));
   await assertSucceeds(add("bills", { billDay: 31, dueDay: 1 }));
   await assertSucceeds(add("bills", { isActive: false }));
+});
+
+async function addAccounts(uid: string, names: string[], fields = {}) {
+  const accounts = itemAs(uid, "accounts").parent;
+  for (const name of names)
+    await assertSucceeds(
+      setDoc(doc(accounts, name), { ...validItems.accounts, ...fields }),
+    );
+}
+
+test("a card stays a card, and can start with money owed", async () => {
+  const uid = randomUUID();
+  await addAccounts(uid, ["bank"]);
+  await addAccounts(uid, ["card"], {
+    type: "card",
+    openingBalanceInPaise: -500_000,
+  });
+  const accounts = itemAs(uid, "accounts").parent;
+  const change = (id: string, fields: object) =>
+    updateDoc(doc(accounts, id), { ...fields, updatedAt: serverTimestamp() });
+
+  await assertSucceeds(change("bank", { type: "wallet" }));
+  await assertSucceeds(change("card", { archivedOn: "2026-12-25" }));
+  await assertFails(change("bank", { type: "card" }));
+  await assertFails(change("card", { type: "cash" }));
+});
+
+test("transactions can only use the owner's own accounts", async () => {
+  const uid = randomUUID();
+  const own = itemAs(uid, "transactions");
+  await addAccounts(uid, ["bank", "savings"]);
+  await addAccounts(randomUUID(), ["theirs"]);
+
+  await assertSucceeds(setDoc(own, { ...expense, accountId: "bank" }));
+  await assertSucceeds(
+    updateDoc(own, { toAccountId: "savings", updatedAt: serverTimestamp() }),
+  );
+  await assertSucceeds(
+    setDoc(doc(own.parent, "salary"), { ...income, accountId: "bank" }),
+  );
+  await assertSucceeds(
+    setDoc(doc(own.parent, "none"), {
+      ...expense,
+      accountId: null,
+      toAccountId: null,
+    }),
+  );
+
+  for (const fields of [
+    { accountId: "theirs" },
+    { accountId: "" },
+    { accountId: 1 },
+    { toAccountId: "missing" },
+    { accountId: "bank", toAccountId: "bank" },
+  ])
+    await assertFails(
+      setDoc(doc(own.parent, "two"), { ...expense, ...fields }),
+    );
+  await assertFails(
+    setDoc(doc(own.parent, "two"), { ...income, toAccountId: "bank" }),
+  );
+});
+
+const transfer = {
+  type: "transfer",
+  amountInPaise: 100_000,
+  date: "2026-12-05",
+  month: "2026-12",
+  note: "",
+  accountId: "bank",
+  toAccountId: "wallet",
+  ...times,
+};
+
+test("a transfer needs two different open accounts", async () => {
+  const uid = randomUUID();
+  const own = itemAs(uid, "transactions");
+  await addAccounts(uid, ["bank", "wallet", "cash"]);
+  await addAccounts(uid, ["old"], { archivedOn: "2026-12-01" });
+
+  await assertSucceeds(setDoc(own, transfer));
+  for (const fields of [
+    { toAccountId: "bank" },
+    { toAccountId: null },
+    { accountId: null },
+    { toAccountId: "missing" },
+    { toAccountId: "old" },
+    { accountId: "old" },
+    { amountInPaise: 0 },
+    { month: "2027-01" },
+    { categoryId: "groceries" },
+  ])
+    await assertFails(
+      setDoc(doc(own.parent, "two"), { ...transfer, ...fields }),
+    );
+
+  const change = (fields: object) =>
+    updateDoc(own, { ...fields, updatedAt: serverTimestamp() });
+  await assertSucceeds(change({ toAccountId: "cash", amountInPaise: 5000 }));
+  await assertFails(change({ toAccountId: "old" }));
+  await assertFails(change({ toAccountId: "bank" }));
+
+  // One that is already there stays usable when an account is archived.
+  await assertSucceeds(
+    updateDoc(doc(profileAs(uid), "accounts", "cash"), {
+      archivedOn: "2026-12-20",
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(change({ note: "For the trip" }));
+  await assertSucceeds(deleteDoc(own));
+});
+
+test("a transaction keeps its type", async () => {
+  const uid = randomUUID();
+  const own = itemAs(uid, "transactions");
+  await addAccounts(uid, ["bank", "wallet"]);
+  await assertSucceeds(setDoc(own, expense));
+  const { createdAt } = (await getDoc(own)).data()!;
+  await assertFails(setDoc(own, { ...income, createdAt }));
+  await assertFails(setDoc(own, { ...transfer, createdAt }));
+});
+
+test("older transactions can still change, and get an account", async () => {
+  const uid = randomUUID();
+  const old = itemAs(uid, "transactions");
+  await addAccounts(uid, ["bank"]);
+  await assertSucceeds(setDoc(old, expense));
+  for (const fields of [
+    { note: "Dinner" },
+    { accountId: "bank" },
+    { accountId: null },
+  ])
+    await assertSucceeds(
+      updateDoc(old, { ...fields, updatedAt: serverTimestamp() }),
+    );
+
+  // One whose account is gone isn't stuck.
+  await assertSucceeds(
+    updateDoc(old, { accountId: "bank", updatedAt: serverTimestamp() }),
+  );
+  await assertSucceeds(deleteDoc(doc(profileAs(uid), "accounts", "bank")));
+  await assertSucceeds(
+    updateDoc(old, { note: "Lunch", updatedAt: serverTimestamp() }),
+  );
 });
 
 const billPayment = {

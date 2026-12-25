@@ -33,7 +33,7 @@ export function BiggestSpends({
           <CategoryBadge name={icon} type={type} />
           <div className="min-w-0 flex-1">
             <div className="flex gap-2 text-sm">
-              <span className="min-w-0 flex-1 truncate font-medium">
+              <span className="min-w-0 flex-1 wrap-anywhere font-medium">
                 {name}
               </span>
               <span className="font-semibold tabular-nums">

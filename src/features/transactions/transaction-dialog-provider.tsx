@@ -21,14 +21,9 @@ export function TransactionDialogProvider({
   children: ReactNode;
 }) {
   const { categories } = useUserData();
-  const { removeTransaction } = useTransactionActions();
+  const { removeTransaction, canPutBack } = useTransactionActions();
   const [form, setForm] = useState<OpenForm>();
   const [deleting, setDeleting] = useState<Transaction>();
-
-  function getTitle() {
-    if (!form?.transaction) return "Add transaction";
-    return form.transaction.type === "income" ? "Edit income" : "Edit expense";
-  }
 
   return (
     <TransactionDialogContext
@@ -40,17 +35,16 @@ export function TransactionDialogProvider({
     >
       {children}
       {form && (
-        <Dialog title={getTitle()} onClose={() => setForm(undefined)}>
+        <Dialog
+          title={form.transaction ? "Edit transaction" : "Add transaction"}
+          onClose={() => setForm(undefined)}
+        >
           <TransactionForm {...form} onDelete={setDeleting} />
         </Dialog>
       )}
       {deleting && (
         <ConfirmDialog
-          title={
-            deleting.type === "income"
-              ? "Delete this income?"
-              : "Delete this expense?"
-          }
+          title="Delete this transaction?"
           confirmLabel="Delete"
           cancelLabel="Keep it"
           isDestructive
@@ -62,7 +56,10 @@ export function TransactionDialogProvider({
         >
           {getTransactionTitle(deleting, categories)},{" "}
           <Amount paise={deleting.amountInPaise} exact /> on{" "}
-          {formatDate(deleting.date)}. You can undo this right after.
+          {formatDate(deleting.date)}.{" "}
+          {canPutBack(deleting)
+            ? "You can undo this right after."
+            : "You can't undo this, because one of its accounts is hidden."}
         </ConfirmDialog>
       )}
     </TransactionDialogContext>

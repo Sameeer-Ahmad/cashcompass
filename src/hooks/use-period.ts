@@ -2,10 +2,14 @@ import { useState } from "react";
 import { useMonth } from "@/hooks/use-month";
 import { getMonthPeriods, type Period, type PeriodId } from "@/lib/period";
 
-export function usePeriod() {
+export function usePeriod(dates?: { from: string; to: string }) {
   const { month, today } = useMonth();
-  const [periodId, setPeriodId] = useState<PeriodId>("month");
-  const [customDates, setCustomDates] = useState({ from: today, to: today });
+  const [periodId, setPeriodId] = useState<PeriodId>(
+    dates ? "custom" : "month",
+  );
+  const [customDates, setCustomDates] = useState(
+    dates ?? { from: today, to: today },
+  );
 
   function getCustomPeriod(): Period {
     const [from, to] = Object.values(customDates).toSorted();

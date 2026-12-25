@@ -9,7 +9,9 @@ import {
   type WeekStart,
 } from "@/lib/dates";
 import type { BillPayment } from "@/lib/bill-payments";
-import type { ExpenseDetails, Transaction } from "@/lib/transactions";
+import { getTrackedCards, type Account } from "@/lib/accounts";
+import { cardBillCategoryId } from "@/lib/categories";
+import type { Transaction } from "@/lib/transactions";
 
 export type BillDetails = {
   name: string;
@@ -23,8 +25,6 @@ export type BillDetails = {
 };
 
 export type Bill = BillDetails & { id: string };
-
-export type Expense = Transaction & ExpenseDetails;
 
 export type BillStatus = {
   bill: Bill;
@@ -128,6 +128,10 @@ export function getBillsToRemind(
   };
 }
 
+export function getCardsToPay({ categoryId }: Bill, accounts: Account[]) {
+  return categoryId === cardBillCategoryId ? getTrackedCards(accounts) : [];
+}
+
 const maxPossiblePayments = 5;
 
 export function getPossiblePayments(
@@ -135,6 +139,7 @@ export function getPossiblePayments(
   bills: Bill[],
   billPayments: BillPayment[],
   transactions: Transaction[],
+  accounts: Account[],
 ) {
   const isLinked = (transactionId: string) =>
     billPayments.some(
@@ -142,15 +147,20 @@ export function getPossiblePayments(
         payment.transactionId === transactionId &&
         bills.some(({ id }) => id === payment.billId),
     );
-  const getAmountGap = ({ amountInPaise }: Expense) =>
+  const cardIds = getCardsToPay(bill, accounts).map(({ id }) => id);
+  const canPayBill = (transaction: Transaction) =>
+    transaction.type === "transfer"
+      ? cardIds.includes(transaction.toAccountId)
+      : transaction.type === "expense" &&
+        transaction.categoryId === bill.categoryId;
+  const getAmountGap = ({ amountInPaise }: Transaction) =>
     Math.abs(amountInPaise - bill.amountInPaise);
-  const getDateGap = ({ date }: Expense) =>
+  const getDateGap = ({ date }: Transaction) =>
     Math.abs(Date.parse(date) - Date.parse(dueDate));
 
   return transactions
-    .filter((transaction) => transaction.type === "expense")
     .filter(
-      ({ id, categoryId }) => categoryId === bill.categoryId && !isLinked(id),
+      (transaction) => canPayBill(transaction) && !isLinked(transaction.id),
     )
     .toSorted(
       (a, b) =>

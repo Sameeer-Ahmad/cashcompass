@@ -106,7 +106,7 @@ function GoalsPage() {
       );
 
     return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {cards.map(({ goal, deposits, progress }) => (
           <GoalCard
             key={goal.id}
@@ -139,7 +139,8 @@ function GoalsPage() {
   return (
     <>
       <PageHeader
-        title="Goals"
+        title="Savings goals"
+        description="Save a little every month for something you want, like a trip or a phone."
         action={
           goals.length > 0 && (
             <Button variant="secondary" onClick={() => setForm({ putIn: 0 })}>

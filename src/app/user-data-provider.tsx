@@ -5,6 +5,7 @@ import { AccountErrorPage } from "@/app/account-error-page";
 import { LoadingPage } from "@/app/loading-page";
 import { useUser } from "@/hooks/use-auth";
 import { UserDataContext, type UserData } from "@/hooks/use-user-data";
+import type { Account } from "@/lib/accounts";
 import type { BillPayment } from "@/lib/bill-payments";
 import type { Bill } from "@/lib/bills";
 import type { Category } from "@/lib/categories";
@@ -14,6 +15,19 @@ import { db, getUserCollection, listenToList } from "@/lib/firestore";
 import type { Goal } from "@/lib/goals";
 import { defaultSettings, type Profile } from "@/lib/profile";
 import type { PaymentMethod } from "@/lib/transactions";
+
+const lists = [
+  "categories",
+  "paymentMethods",
+  "goals",
+  "bills",
+  "billPayments",
+  "accounts",
+] as const;
+
+function isComplete(data: Partial<UserData>): data is UserData {
+  return Boolean(data.profile) && lists.every((name) => data[name]);
+}
 
 export function UserDataProvider({ children }: { children: ReactNode }) {
   const { uid } = useUser();
@@ -71,27 +85,17 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         (billPayments) => update({ billPayments }),
         showError,
       ),
+      listenToList<Account>(
+        query(getUserCollection(uid, "accounts"), orderBy("name")),
+        (accounts) => update({ accounts }),
+        showError,
+      ),
     ];
 
     return () => listeners.forEach((stop) => stop());
   }, [uid]);
 
-  const { profile, categories, paymentMethods, goals, bills, billPayments } =
-    data;
-  if (profile && categories && paymentMethods && goals && bills && billPayments)
-    return (
-      <UserDataContext
-        value={{
-          profile,
-          categories,
-          paymentMethods,
-          goals,
-          bills,
-          billPayments,
-        }}
-      >
-        {children}
-      </UserDataContext>
-    );
+  if (isComplete(data))
+    return <UserDataContext value={data}>{children}</UserDataContext>;
   return hasError ? <AccountErrorPage /> : <LoadingPage />;
 }

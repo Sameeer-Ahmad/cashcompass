@@ -1,4 +1,4 @@
-import { Archive, Ellipsis, GripVertical, Pencil, Trash2 } from "lucide-react";
+import { Ellipsis, EyeOff, GripVertical, Pencil, Trash2 } from "lucide-react";
 import { useState, type PointerEvent } from "react";
 import { CategoryBadge } from "@/components/category-icon";
 import { Menu } from "@/components/ui/menu";
@@ -88,7 +88,7 @@ export function CategoryList({
             <GripVertical className="size-5" />
           </span>
           <CategoryBadge name={category.icon} type={category.type} />
-          <span className="min-w-0 flex-1 truncate px-3 font-medium">
+          <span className="min-w-0 flex-1 wrap-anywhere px-3 font-medium">
             {category.name}
           </span>
           <Menu
@@ -101,8 +101,8 @@ export function CategoryList({
                 onSelect: () => onEdit(category),
               },
               {
-                label: "Archive",
-                icon: Archive,
+                label: "Hide",
+                icon: EyeOff,
                 onSelect: () => onArchive(category),
               },
               {

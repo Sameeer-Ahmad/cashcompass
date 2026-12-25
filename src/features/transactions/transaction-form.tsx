@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { AccountPicker } from "@/components/account-picker";
 import { CategoryIcon } from "@/components/category-icon";
 import { AmountField } from "@/components/ui/amount-field";
 import { Button } from "@/components/ui/button";
@@ -10,10 +11,7 @@ import { TextField } from "@/components/ui/text-field";
 import { CategoryPicker } from "@/features/transactions/category-picker";
 import { DayChoice } from "@/features/transactions/day-choice";
 import { GoalPicker } from "@/features/transactions/goal-picker";
-import {
-  readLastPaymentMethod,
-  saveLastPaymentMethod,
-} from "@/features/transactions/last-payment-method";
+import { readLastUsed, saveLastUsed } from "@/features/transactions/last-used";
 import { useTransactionActions } from "@/features/transactions/use-transaction-actions";
 import { useAmounts } from "@/hooks/use-amounts";
 import { useUser } from "@/hooks/use-auth";
@@ -23,6 +21,8 @@ import { useToast, type Toast } from "@/hooks/use-toast";
 import type { NewTransaction } from "@/hooks/use-transaction-dialog";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useUserData } from "@/hooks/use-user-data";
+import { getTrackedCards, isActive } from "@/lib/accounts";
+import { cn } from "@/lib/cn";
 import { cardBillCategoryId } from "@/lib/categories";
 import {
   addDays,
@@ -48,21 +48,36 @@ const kinds = {
     label: "Spent",
     dateLabel: "When did you pay?",
     categoryLabel: "What was it for?",
+    accountLabel: "From which account?",
   },
   saved: {
     label: "Saved",
     dateLabel: "When did you save it?",
     categoryLabel: "Where did you save it?",
+    accountLabel: "From which account?",
   },
   received: {
     label: "Received",
     dateLabel: "When did you get it?",
     categoryLabel: "",
+    accountLabel: "Into which account?",
+  },
+  transfer: {
+    label: "Moved",
+    dateLabel: "When did you move it?",
+    categoryLabel: "",
+    accountLabel: "From",
   },
 };
 
 // firestore.rules checks the same limit.
 const maxNoteLength = 200;
+
+const editedKinds = {
+  expense: "spent",
+  income: "received",
+  transfer: "transfer",
+} as const;
 
 type Values = {
   kind: TransactionKind;
@@ -73,6 +88,8 @@ type Values = {
   categoryId: string;
   paymentMethodId: string;
   goalId: string | null;
+  accountId: string | null;
+  toAccountId: string | null;
   note: string;
 };
 
@@ -90,9 +107,18 @@ const warnings = {
     title: "This may count twice",
     text: "If you already added the things you bought with this card, paying the bill counts them again.",
   },
+  trackedCard: {
+    title: "This may count twice",
+    text: "What you buy with a card in Bank & cash already counts. To pay that card back, go back and pick Moved instead.",
+  },
 };
 
-type Errors = { amount?: string; category?: string };
+type Errors = {
+  amount?: string;
+  category?: string;
+  account?: string;
+  toAccount?: string;
+};
 
 type TransactionFormProps = {
   transaction?: Transaction;
@@ -100,13 +126,20 @@ type TransactionFormProps = {
   onDelete: (transaction: Transaction) => void;
 };
 
+function getAccountKey(kind: TransactionKind, paymentMethodId: string) {
+  return kind === "received" || kind === "transfer"
+    ? `account-${kind}`
+    : `account-${paymentMethodId}`;
+}
+
 export function TransactionForm({
   transaction,
   start = {},
   onDelete,
 }: TransactionFormProps) {
   const { uid } = useUser();
-  const { profile, categories, paymentMethods, billPayments } = useUserData();
+  const { profile, categories, paymentMethods, billPayments, accounts } =
+    useUserData();
   const { payday, cardMode, weekStart } = profile;
   const { addTransaction, changeTransaction } = useTransactionActions();
   const { isHidden, formatExactAmount } = useAmounts();
@@ -132,14 +165,31 @@ export function TransactionForm({
   );
   const savingsCategories = available.filter(({ type }) => type === "savings");
 
+  const usableAccounts = accounts.filter(
+    (account) =>
+      isActive(account) ||
+      account.id === transaction?.accountId ||
+      (transaction?.type !== "income" &&
+        account.id === transaction?.toAccountId),
+  );
+  const ownAccounts = usableAccounts.filter(({ type }) => type !== "card");
+
+  // Most people pay with one method from the same account each time.
+  function getUsualAccountId(kind: TransactionKind, paymentMethodId: string) {
+    const id = readLastUsed(getAccountKey(kind, paymentMethodId), uid);
+    // Money can't move from the account it goes to, such as a card to pay back.
+    return id === start.toAccountId ? null : id;
+  }
+
   function getFirstCategoryId(kind: TransactionKind) {
     return kind === "saved" ? (savingsCategories[0]?.id ?? "") : "";
   }
 
   const [values, setValues] = useState((): Values => {
     const { kind = "spent", amountInPaise, date = today } = start;
-    const lastMethodId = readLastPaymentMethod(uid);
+    const lastMethodId = readLastUsed("payment-method", uid);
     const lastMethod = paymentMethods.find(({ id }) => id === lastMethodId);
+    const paymentMethodId = (lastMethod ?? paymentMethods[0]).id;
     const newValues: Values = {
       kind,
       amount: amountInPaise ? paiseToText(amountInPaise) : "",
@@ -147,8 +197,10 @@ export function TransactionForm({
       month: start.month ?? getSalaryMonth(date, payday),
       source: "salary",
       categoryId: start.categoryId ?? getFirstCategoryId(kind),
-      paymentMethodId: (lastMethod ?? paymentMethods[0]).id,
+      paymentMethodId,
       goalId: start.goalId ?? null,
+      accountId: start.accountId ?? getUsualAccountId(kind, paymentMethodId),
+      toAccountId: start.toAccountId ?? null,
       note: start.note ?? "",
     };
     if (!transaction) return newValues;
@@ -156,10 +208,13 @@ export function TransactionForm({
     return {
       ...newValues,
       ...transaction,
-      kind: transaction.type === "income" ? "received" : "spent",
+      kind: editedKinds[transaction.type],
       amount: paiseToText(transaction.amountInPaise),
     };
   });
+  const [hasPickedAccount, setHasPickedAccount] = useState(
+    Boolean(transaction ?? start.accountId),
+  );
   const [errors, setErrors] = useState<Errors>({});
   const [lastAdded, setLastAdded] = useState<Toast>();
   const [warning, setWarning] = useState<{
@@ -169,6 +224,11 @@ export function TransactionForm({
   }>();
   const formRef = useFocusFirstError(errors);
   const amountRef = useRef<HTMLInputElement>(null);
+
+  const canTransfer = accounts.filter(isActive).length > 1;
+  const kindsToOffer = (Object.keys(kinds) as TransactionKind[]).filter(
+    (kind) => kind !== "transfer" || canTransfer,
+  );
 
   // On a phone the keyboard would cover the form before they have seen it. A
   // filled-in amount stays unfocused, because focus shows it when it's hidden.
@@ -190,14 +250,43 @@ export function TransactionForm({
       ? values.month
       : ownMonth;
 
-  const isSaving = savingsCategories.some(({ id }) => id === values.categoryId);
+  const isTransfer = values.kind === "transfer";
+  const isSaving =
+    !isTransfer && savingsCategories.some(({ id }) => id === values.categoryId);
+  // Imported cashback can be on a card, so editing it keeps the card.
+  const accountChoices = usableAccounts.filter(
+    ({ id, type }) =>
+      !isIncome || type !== "card" || id === transaction?.accountId,
+  );
+  const accountId =
+    accountChoices.find(({ id }) => id === values.accountId)?.id ?? null;
+  const toAccountChoices = (isTransfer ? usableAccounts : ownAccounts).filter(
+    ({ id }) => id !== accountId,
+  );
+  const toAccountId = getToAccountId();
   const shortcutDate = isIncome
     ? getLatestPayday(today, payday)
     : addDays(today, -1);
   const amountInPaise = rupeesToPaise(values.amount);
 
+  function getToAccountId() {
+    if (!isTransfer && !isSaving) return null;
+    const picked = toAccountChoices.find(({ id }) => id === values.toAccountId);
+    const isOnlyChoice = isTransfer && toAccountChoices.length === 1;
+    return (
+      (picked ?? (isOnlyChoice ? toAccountChoices[0] : undefined))?.id ?? null
+    );
+  }
+
   function change(newValues: Partial<Values>) {
     setValues((values) => ({ ...values, ...newValues }));
+  }
+
+  // Follows the payment method until they pick an account themselves.
+  function getAccountChange(kind: TransactionKind, paymentMethodId: string) {
+    return hasPickedAccount
+      ? {}
+      : { accountId: getUsualAccountId(kind, paymentMethodId) };
   }
 
   function changeDate(date: string) {
@@ -209,10 +298,20 @@ export function TransactionForm({
     const { date, source, categoryId, paymentMethodId } = values;
     // Money that isn't put away can't fill a goal.
     const goalId = isSaving ? values.goalId : null;
-    const shared = { amountInPaise, date, month, note: values.note.trim() };
+    const note = values.note.trim();
+    const shared = { amountInPaise, date, month, note, accountId };
+    if (isTransfer && accountId && toAccountId)
+      return { ...shared, type: "transfer", accountId, toAccountId };
     return isIncome
       ? { ...shared, type: "income", source }
-      : { ...shared, type: "expense", categoryId, paymentMethodId, goalId };
+      : {
+          ...shared,
+          type: "expense",
+          categoryId,
+          paymentMethodId,
+          goalId,
+          toAccountId,
+        };
   }
 
   function getWarning(details: TransactionDetails) {
@@ -226,21 +325,23 @@ export function TransactionForm({
 
     const isCardBill = (item?: TransactionDetails) =>
       item?.type === "expense" && item.categoryId === cardBillCategoryId;
-    if (
-      cardMode === "purchases" &&
-      isCardBill(details) &&
-      !isCardBill(transaction)
-    )
-      return "cardBill";
+    if (!isCardBill(details) || isCardBill(transaction)) return undefined;
+    if (getTrackedCards(accounts).length > 0) return "trackedCard";
+    if (cardMode === "purchases") return "cardBill";
   }
 
   function submit(addAnother: boolean) {
     const found: Errors = {
       amount: getAmountError(values.amount),
-      category: isIncome || values.categoryId ? undefined : "Pick a category.",
+      category:
+        isIncome || isTransfer || values.categoryId
+          ? undefined
+          : "Pick a category.",
+      account: isTransfer && !accountId ? "Pick an account." : undefined,
+      toAccount: isTransfer && !toAccountId ? "Pick an account." : undefined,
     };
     setErrors(found);
-    if (found.amount || found.category || !amountInPaise) return;
+    if (Object.values(found).some(Boolean) || !amountInPaise) return;
 
     const details = getDetails(amountInPaise);
     const type = getWarning(details);
@@ -250,7 +351,13 @@ export function TransactionForm({
 
   function save(details: TransactionDetails, addAnother: boolean) {
     if (details.type === "expense")
-      saveLastPaymentMethod(uid, details.paymentMethodId);
+      saveLastUsed("payment-method", uid, details.paymentMethodId);
+    if (accounts.length > 0)
+      saveLastUsed(
+        getAccountKey(values.kind, values.paymentMethodId),
+        uid,
+        accountId,
+      );
 
     if (transaction) {
       changeTransaction(transaction, details);
@@ -258,7 +365,7 @@ export function TransactionForm({
       return;
     }
 
-    const paysBill = details.type === "expense" && !isBillPaid;
+    const paysBill = !isIncome && !isBillPaid;
     const added = addTransaction(details, paysBill ? billLink : undefined);
     if (!addAnother) {
       showToast(added);
@@ -345,24 +452,30 @@ export function TransactionForm({
           <ChoiceGroup
             label="What are you adding?"
             hideLabel
-            className="grid grid-cols-3"
+            className={cn(
+              "grid",
+              canTransfer
+                ? "grid-cols-2 min-[22rem]:grid-cols-4"
+                : "grid-cols-3",
+            )}
           >
-            {Object.entries(kinds).map(([kind, { label }]) => (
+            {kindsToOffer.map((kind) => (
               <Choice
                 key={kind}
                 name="kind"
                 checked={kind === values.kind}
                 onChange={() => {
-                  const newKind = kind as TransactionKind;
                   change({
-                    kind: newKind,
-                    categoryId: getFirstCategoryId(newKind),
+                    kind,
+                    categoryId: getFirstCategoryId(kind),
                     goalId: null,
+                    ...getAccountChange(kind, values.paymentMethodId),
                   });
                   setErrors({});
                 }}
+                className="px-1"
               >
-                {label}
+                {kinds[kind].label}
               </Choice>
             ))}
           </ChoiceGroup>
@@ -405,7 +518,7 @@ export function TransactionForm({
           </ChoiceGroup>
         )}
 
-        {isIncome ? (
+        {isIncome && (
           <ChoiceGroup label="Where is it from?" className="grid grid-cols-3">
             {Object.entries(incomeSources).map(([source, { label, icon }]) => (
               <Choice
@@ -420,7 +533,8 @@ export function TransactionForm({
               </Choice>
             ))}
           </ChoiceGroup>
-        ) : (
+        )}
+        {!isIncome && !isTransfer && (
           <>
             {recent.status === "loading" ? (
               <Skeleton className="h-48" />
@@ -451,19 +565,59 @@ export function TransactionForm({
                 }
               />
             )}
-            <ChoiceGroup label="Paid with">
+            <ChoiceGroup label="How did you pay?">
               {paymentMethods.map(({ id, name }) => (
                 <Choice
                   key={id}
                   name="payment-method"
                   checked={id === values.paymentMethodId}
-                  onChange={() => change({ paymentMethodId: id })}
+                  onChange={() =>
+                    change({
+                      paymentMethodId: id,
+                      ...getAccountChange(values.kind, id),
+                    })
+                  }
                 >
                   {name}
                 </Choice>
               ))}
             </ChoiceGroup>
           </>
+        )}
+
+        {accountChoices.length > 0 && (
+          <AccountPicker
+            label={kinds[values.kind].accountLabel}
+            name="account"
+            noneLabel={isTransfer ? undefined : "No account"}
+            accounts={accountChoices}
+            value={accountId}
+            error={errors.account}
+            date={values.date}
+            onChange={(accountId) => {
+              setHasPickedAccount(true);
+              change({ accountId });
+            }}
+          />
+        )}
+        {(isSaving || isTransfer) && toAccountChoices.length > 0 && (
+          <AccountPicker
+            label={
+              isTransfer ? "To" : "Did it go into another of your accounts?"
+            }
+            name="to-account"
+            noneLabel={isTransfer ? undefined : "No"}
+            hint={
+              isTransfer
+                ? "This is still your money, so it isn't counted as spent, saved or received."
+                : "Its balance goes up too. You don't need to add anything else."
+            }
+            accounts={toAccountChoices}
+            value={toAccountId}
+            error={errors.toAccount}
+            date={values.date}
+            onChange={(toAccountId) => change({ toAccountId })}
+          />
         )}
 
         <TextField
