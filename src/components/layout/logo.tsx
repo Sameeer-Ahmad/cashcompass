@@ -1,4 +1,7 @@
-export function Logo() {
+import { cn } from "@/lib/cn";
+
+// The short one shows only the mark on phones.
+export function Logo({ isShort }: { isShort?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 text-xl font-extrabold">
       <svg viewBox="0 0 64 64" fill="none" className="size-8" aria-hidden>
@@ -18,7 +21,7 @@ export function Logo() {
           className="stroke-brand"
         />
       </svg>
-      <span>
+      <span className={cn(isShort && "max-md:sr-only")}>
         Cash<span className="text-link">Compass</span>
       </span>
     </span>

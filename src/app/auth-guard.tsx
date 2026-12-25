@@ -1,16 +1,14 @@
-import { signOut } from "firebase/auth";
 import { Navigate, Outlet, useLocation, type Path } from "react-router";
+import { AccountErrorPage } from "@/app/account-error-page";
 import { LoadingPage } from "@/app/loading-page";
-import { MessagePage } from "@/app/message-page";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { auth } from "@/lib/firebase";
 
 const startPages = {
   signedOut: "/login",
   unverified: "/verify-email",
   onboarding: "/onboarding",
   ready: "/dashboard",
+  deleting: "/settings/delete-account",
 };
 
 // The page someone wanted before they had to log in. It's kept in the browser's
@@ -48,20 +46,4 @@ export function AuthGuard({ allow }: { allow: keyof typeof startPages }) {
   }
 
   return <Navigate to={startPage} replace state={state} />;
-}
-
-function AccountErrorPage() {
-  return (
-    <MessagePage
-      title="We couldn't load your account"
-      description="Check your internet connection, then try again."
-    >
-      <div className="grid gap-2">
-        <Button onClick={() => window.location.reload()}>Try again</Button>
-        <Button variant="link" onClick={() => signOut(auth)}>
-          Log out
-        </Button>
-      </div>
-    </MessagePage>
-  );
 }

@@ -11,8 +11,8 @@
     <link rel="stylesheet" href="/src/styles/index.css" />
     <script>
       try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem("theme") ?? "system";
+        const theme = localStorage.getItem("theme");
+        if (theme) document.documentElement.dataset.theme = theme;
       } catch {}
     </script>
   </head>

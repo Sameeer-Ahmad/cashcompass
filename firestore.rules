@@ -10,31 +10,249 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    // Logins on other devices keep working for up to an hour after an account is
+    // deleted. Without this check they could still save data.
+    function canSave(uid) {
+      return isVerifiedOwner(uid)
+        && !exists(/databases/$(database)/documents/deletedAccounts/$(uid));
+    }
+
     function isAmountInPaise(value) {
       return value is int && value >= 0 && value <= 100000000000;
     }
 
+    function hasExactly(data, fields) {
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields);
+    }
+
+    function isText(value, maxLength) {
+      return value is string
+        && value.trim().size() > 0
+        && value.size() <= maxLength;
+    }
+
+    // Deleting an account needs a login from the last 10 minutes.
+    function hasRecentLogin() {
+      return request.auth.token.auth_time * 1000
+        > request.time.toMillis() - 600000;
+    }
+
+    function isMonth(value) {
+      return value is string && value.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$');
+    }
+
+    function isDay(value) {
+      return value is int && value >= 1 && value <= 31;
+    }
+
+    // createdAt is set once and never changes. updatedAt is set on every write.
+    function hasValidTimes() {
+      return request.resource.data.updatedAt == request.time
+        && request.resource.data.createdAt
+          == (resource == null ? request.time : resource.data.createdAt);
+    }
+
+    // Nobody can remove this, so a deleted account can't come back.
+    match /deletedAccounts/{uid} {
+      allow get: if isVerifiedOwner(uid);
+      allow create, update: if isVerifiedOwner(uid)
+        && hasRecentLogin()
+        && hasExactly(request.resource.data, ['deletedAt'])
+        && request.resource.data.deletedAt == request.time;
+    }
+
     match /users/{uid} {
+      function isValidTarget(plan, name) {
+        return plan.unit == 'rupees'
+          ? isAmountInPaise(plan[name])
+          : plan[name] is number && plan[name] >= 0 && plan[name] <= 100;
+      }
+
+      function isValidPlan(plan) {
+        return hasExactly(plan, ['unit', 'needs', 'wants', 'investments',
+            'emergency', 'other'])
+          && plan.unit in ['percent', 'rupees']
+          && isValidTarget(plan, 'needs')
+          && isValidTarget(plan, 'wants')
+          && isValidTarget(plan, 'investments')
+          && isValidTarget(plan, 'emergency')
+          && isValidTarget(plan, 'other');
+      }
+
+      // Older profiles don't have the settings, so those can be missing.
       function isValidProfile(profile) {
-        let fields = ['name', 'monthlyIncomeInPaise', 'createdAt', 'updatedAt'];
-        return profile.keys().hasOnly(fields)
-          && profile.keys().hasAll(fields)
-          && profile.name is string
-          && profile.name.trim().size() > 0
-          && profile.name.size() <= 100
+        let required = ['name', 'monthlyIncomeInPaise', 'createdAt', 'updatedAt'];
+        let settings = ['payday', 'weekStart', 'cardMode', 'plan'];
+        return profile.keys().hasAll(required)
+          && profile.keys().hasOnly(required.concat(settings))
+          && isText(profile.name, 100)
           && (profile.monthlyIncomeInPaise == null
             || isAmountInPaise(profile.monthlyIncomeInPaise))
+          && profile.get('payday', 'start') in ['start', 'end']
+          && profile.get('weekStart', 'monday') in ['monday', 'sunday']
+          && profile.get('cardMode', 'purchases') in ['purchases', 'bill']
+          && (profile.get('plan', null) == null || isValidPlan(profile.plan))
           && profile.updatedAt == request.time;
       }
 
       allow get: if isVerifiedOwner(uid);
-      allow create: if isVerifiedOwner(uid)
+      allow create: if canSave(uid)
         && isValidProfile(request.resource.data)
         && request.resource.data.createdAt == request.time;
       // createdAt can't change, so a new profile never replaces an existing one.
-      allow update: if isVerifiedOwner(uid)
+      allow update: if canSave(uid)
         && isValidProfile(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isVerifiedOwner(uid) && hasRecentLogin();
+
+      match /transactions/{transactionId} {
+        // A date that doesn't exist, such as 2026-02-31, never matches its month.
+        function toMonth(time) {
+          return string(time.year())
+            + (time.month() < 10 ? '-0' : '-')
+            + string(time.month());
+        }
+
+        function countsInValidMonth(transaction) {
+          let parts = transaction.date.split('-');
+          let day = int(parts[2]);
+          let time = timestamp.date(int(parts[0]), int(parts[1]), day);
+          return time.day() == day
+            && (transaction.month == toMonth(time)
+              // A salary paid from the 20th can be for the next month.
+              || (transaction.type == 'income'
+                && transaction.source == 'salary'
+                && day >= 20
+                && transaction.month == toMonth(time + duration.value(15, 'd'))));
+        }
+
+        function isValidTransaction(transaction) {
+          let shared = ['type', 'amountInPaise', 'date', 'month', 'note',
+            'createdAt', 'updatedAt'];
+          return isAmountInPaise(transaction.amountInPaise)
+            && transaction.amountInPaise > 0
+            && transaction.note is string
+            && transaction.note.size() <= 200
+            && transaction.date is string
+            && transaction.date.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+            && ((transaction.type == 'expense'
+                && hasExactly(transaction,
+                  shared.concat(['categoryId', 'paymentMethodId', 'goalId']))
+                && isText(transaction.categoryId, 100)
+                && isText(transaction.paymentMethodId, 100)
+                && (transaction.goalId == null
+                  || isText(transaction.goalId, 100)))
+              || (transaction.type == 'income'
+                && hasExactly(transaction, shared.concat(['source']))
+                && transaction.source in ['salary', 'bonus', 'freelance',
+                  'refund', 'interest', 'other']))
+            && countsInValidMonth(transaction);
+        }
+
+        allow read, delete: if isVerifiedOwner(uid);
+        allow create, update: if canSave(uid)
+          && isValidTransaction(request.resource.data)
+          && hasValidTimes();
+      }
+
+      match /categories/{categoryId} {
+        function isValidCategory(category) {
+          return hasExactly(category, ['name', 'type', 'icon', 'order',
+              'isArchived', 'monthlyLimitInPaise', 'createdAt', 'updatedAt'])
+            && isText(category.name, 60)
+            && category.type in ['bills', 'needs', 'wants', 'savings']
+            && isText(category.icon, 40)
+            && category.order is int
+            && category.isArchived is bool
+            && (category.monthlyLimitInPaise == null
+              || (category.type != 'savings'
+                && isAmountInPaise(category.monthlyLimitInPaise)
+                && category.monthlyLimitInPaise > 0));
+        }
+
+        allow read, delete: if isVerifiedOwner(uid);
+        allow create, update: if canSave(uid)
+          && isValidCategory(request.resource.data)
+          && hasValidTimes();
+      }
+
+      // Past transactions need their payment method, so it's only deleted with
+      // the account.
+      match /paymentMethods/{paymentMethodId} {
+        function isValidPaymentMethod(method) {
+          return hasExactly(method, ['name', 'order', 'createdAt', 'updatedAt'])
+            && isText(method.name, 40)
+            && method.order is int;
+        }
+
+        allow read: if isVerifiedOwner(uid);
+        allow create, update: if canSave(uid)
+          && isValidPaymentMethod(request.resource.data)
+          && hasValidTimes();
+        allow delete: if isVerifiedOwner(uid) && hasRecentLogin();
+      }
+
+      // One limit for one category in one month. null means no limit that month.
+      match /budgets/{budgetId} {
+        function isValidBudget(budget) {
+          return hasExactly(budget, ['month', 'categoryId', 'amountInPaise',
+              'updatedAt'])
+            && isMonth(budget.month)
+            && isText(budget.categoryId, 100)
+            && budgetId == budget.month + '_' + budget.categoryId
+            && (budget.amountInPaise == null
+              || (isAmountInPaise(budget.amountInPaise)
+                && budget.amountInPaise > 0));
+        }
+
+        allow read, delete: if isVerifiedOwner(uid);
+        allow create, update: if canSave(uid)
+          && isValidBudget(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      match /goals/{goalId} {
+        function isValidGoal(goal) {
+          return hasExactly(goal, ['name', 'targetInPaise',
+              'startingAmountInPaise', 'startMonth', 'endMonth', 'categoryId',
+              'createdAt', 'updatedAt'])
+            && isText(goal.name, 60)
+            && isAmountInPaise(goal.targetInPaise)
+            && isAmountInPaise(goal.startingAmountInPaise)
+            && goal.startingAmountInPaise < goal.targetInPaise
+            && isMonth(goal.startMonth)
+            && isMonth(goal.endMonth)
+            && goal.startMonth <= goal.endMonth
+            && isText(goal.categoryId, 100);
+        }
+
+        allow read, delete: if isVerifiedOwner(uid);
+        allow create, update: if canSave(uid)
+          && isValidGoal(request.resource.data)
+          && hasValidTimes();
+      }
+
+      match /bills/{billId} {
+        function isValidBill(bill) {
+          return hasExactly(bill, ['name', 'categoryId', 'amountInPaise',
+              'billDay', 'dueDay', 'isActive', 'addedOn', 'createdAt',
+              'updatedAt'])
+            && isText(bill.name, 60)
+            && isText(bill.categoryId, 100)
+            && isAmountInPaise(bill.amountInPaise)
+            && bill.amountInPaise > 0
+            && (bill.billDay == null || isDay(bill.billDay))
+            && isDay(bill.dueDay)
+            && bill.isActive is bool
+            && bill.addedOn is string
+            && bill.addedOn.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$');
+        }
+
+        allow read, delete: if isVerifiedOwner(uid);
+        allow create, update: if canSave(uid)
+          && isValidBill(request.resource.data)
+          && hasValidTimes();
+      }
     }
   }
 }

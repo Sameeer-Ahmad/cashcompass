@@ -1,6 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { AuthGuard } from "@/app/auth-guard";
-import { AppLayout } from "@/app/layouts/app-layout";
 import { AuthLayout } from "@/app/layouts/auth-layout";
 import { LoadingPage } from "@/app/loading-page";
 import { RouteErrorPage } from "@/app/route-error-page";
@@ -61,7 +60,7 @@ export const router = createBrowserRouter([
         element: <AuthGuard allow="ready" />,
         children: [
           {
-            Component: AppLayout,
+            lazy: () => import("@/app/layouts/app-layout"),
             children: [
               {
                 path: "/dashboard",
@@ -94,6 +93,11 @@ export const router = createBrowserRouter([
               {
                 path: "/settings/categories",
                 lazy: () => import("@/features/categories/categories-page"),
+              },
+              {
+                path: "/settings/payment-methods",
+                lazy: () =>
+                  import("@/features/payment-methods/payment-methods-page"),
               },
               {
                 path: "/settings/import",

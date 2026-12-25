@@ -1,14 +1,19 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ThemeContext, type Theme } from "@/hooks/use-theme";
 
-function toTheme(value: string | null | undefined): Theme {
-  return value === "light" || value === "dark" ? value : "system";
+function isTheme(value?: string | null): value is Theme {
+  return value === "light" || value === "dark";
+}
+
+// Follows the device until they pick one.
+function getFirstTheme(): Theme {
+  const { theme } = document.documentElement.dataset;
+  if (isTheme(theme)) return theme;
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState(() =>
-    toTheme(document.documentElement.dataset.theme),
-  );
+  const [theme, setTheme] = useState(getFirstTheme);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -16,7 +21,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     function handleChangeInOtherTab(event: StorageEvent) {
-      if (event.key === "theme") setTheme(toTheme(event.newValue));
+      if (event.key === "theme" && isTheme(event.newValue))
+        setTheme(event.newValue);
     }
 
     window.addEventListener("storage", handleChangeInOtherTab);
