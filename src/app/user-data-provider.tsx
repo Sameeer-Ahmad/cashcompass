@@ -1,5 +1,5 @@
 import { signOut } from "firebase/auth";
-import { doc, onSnapshot, orderBy, query } from "firebase/firestore";
+import { doc, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccountErrorPage } from "@/app/account-error-page";
 import { LoadingPage } from "@/app/loading-page";
@@ -9,11 +9,17 @@ import type { Account } from "@/lib/accounts";
 import type { BillPayment } from "@/lib/bill-payments";
 import type { Bill } from "@/lib/bills";
 import type { Category } from "@/lib/categories";
+import { getToday } from "@/lib/dates";
 import { addDefaultData } from "@/lib/default-data";
 import { auth } from "@/lib/firebase";
 import { db, getUserCollection, listenToList } from "@/lib/firestore";
 import type { Goal } from "@/lib/goals";
 import { defaultSettings, type Profile } from "@/lib/profile";
+import {
+  getEarliestDate,
+  type OccurrenceRecord,
+  type Schedule,
+} from "@/lib/schedules";
 import type { PaymentMethod } from "@/lib/transactions";
 
 const lists = [
@@ -23,6 +29,8 @@ const lists = [
   "bills",
   "billPayments",
   "accounts",
+  "schedules",
+  "occurrences",
 ] as const;
 
 function isComplete(data: Partial<UserData>): data is UserData {
@@ -88,6 +96,19 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       listenToList<Account>(
         query(getUserCollection(uid, "accounts"), orderBy("name")),
         (accounts) => update({ accounts }),
+        showError,
+      ),
+      listenToList<Schedule>(
+        query(getUserCollection(uid, "scheduledTransactions"), orderBy("name")),
+        (schedules) => update({ schedules }),
+        showError,
+      ),
+      listenToList<OccurrenceRecord>(
+        query(
+          getUserCollection(uid, "occurrences"),
+          where("date", ">=", getEarliestDate(getToday())),
+        ),
+        (occurrences) => update({ occurrences }),
         showError,
       ),
     ];

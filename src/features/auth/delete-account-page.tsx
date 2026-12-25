@@ -111,7 +111,7 @@ function DeleteAccountPage() {
         description={
           isUnfinished
             ? "Your login is still here, and some of your data may be too. Confirm once more to remove everything."
-            : "This removes your login and everything you added: transactions, accounts, budget, goals, bills and settings. You can't undo it."
+            : "This removes your login and everything you added: transactions, accounts, budget, goals, bills, repeating transactions and settings. You can't undo it."
         }
       />
       <form

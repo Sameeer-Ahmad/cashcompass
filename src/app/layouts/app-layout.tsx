@@ -40,7 +40,7 @@ function Layout() {
     navItems.some((item) => item.to === pathname && item.hasMonth);
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
       <a
         href="#main"
         className="sr-only z-20 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-on-primary focus:not-sr-only focus:fixed focus:top-2 focus:left-2"

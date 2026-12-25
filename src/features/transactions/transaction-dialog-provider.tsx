@@ -10,6 +10,7 @@ import {
   type NewTransaction,
 } from "@/hooks/use-transaction-dialog";
 import { useUserData } from "@/hooks/use-user-data";
+import { hasOpenAccounts } from "@/lib/accounts";
 import { formatDate } from "@/lib/dates";
 import { getTransactionTitle, type Transaction } from "@/lib/transactions";
 
@@ -20,8 +21,8 @@ export function TransactionDialogProvider({
 }: {
   children: ReactNode;
 }) {
-  const { categories } = useUserData();
-  const { removeTransaction, canPutBack } = useTransactionActions();
+  const { categories, accounts } = useUserData();
+  const { removeTransaction } = useTransactionActions();
   const [form, setForm] = useState<OpenForm>();
   const [deleting, setDeleting] = useState<Transaction>();
 
@@ -36,7 +37,11 @@ export function TransactionDialogProvider({
       {children}
       {form && (
         <Dialog
-          title={form.transaction ? "Edit transaction" : "Add transaction"}
+          title={
+            form.transaction
+              ? "Edit transaction"
+              : (form.start?.title ?? "Add transaction")
+          }
           onClose={() => setForm(undefined)}
         >
           <TransactionForm {...form} onDelete={setDeleting} />
@@ -57,7 +62,7 @@ export function TransactionDialogProvider({
           {getTransactionTitle(deleting, categories)},{" "}
           <Amount paise={deleting.amountInPaise} exact /> on{" "}
           {formatDate(deleting.date)}.{" "}
-          {canPutBack(deleting)
+          {hasOpenAccounts(deleting, accounts)
             ? "You can undo this right after."
             : "You can't undo this, because one of its accounts is hidden."}
         </ConfirmDialog>

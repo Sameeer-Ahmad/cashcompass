@@ -10,6 +10,9 @@ export const incomeSources = {
   other: { label: "Other", icon: "coins" },
 };
 
+// firestore.rules checks the same limit.
+export const maxNoteLength = 200;
+
 export type IncomeSource = keyof typeof incomeSources;
 
 type SharedDetails = {

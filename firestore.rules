@@ -136,6 +136,37 @@ service cloud.firestore {
             && get(getAccountPath(data[name])).data.archivedOn == null);
       }
 
+      // What transactions and scheduled transactions have in common.
+      function hasValidParts(data, others) {
+        let shared = ['type', 'amountInPaise', 'note', 'createdAt',
+          'updatedAt'].concat(others);
+        return isAmountInPaise(data.amountInPaise)
+          && data.amountInPaise > 0
+          && data.note is string
+          && data.note.size() <= 200
+          && ((data.type == 'expense'
+              && hasFields(data,
+                shared.concat(['categoryId', 'paymentMethodId', 'goalId']),
+                ['accountId', 'toAccountId'])
+              && isText(data.categoryId, 100)
+              && isText(data.paymentMethodId, 100)
+              && (data.goalId == null || isText(data.goalId, 100))
+              && isAccountOrNull(data, 'accountId')
+              && isAccountOrNull(data, 'toAccountId')
+              && (data.get('toAccountId', null) == null
+                || data.toAccountId != data.get('accountId', null)))
+            || (data.type == 'income'
+              && hasFields(data, shared.concat(['source']), ['accountId'])
+              && isAccountOrNull(data, 'accountId')
+              && data.source in ['salary', 'bonus', 'freelance', 'refund',
+                'interest', 'other'])
+            || (data.type == 'transfer'
+              && hasExactly(data, shared.concat(['accountId', 'toAccountId']))
+              && data.accountId != data.toAccountId
+              && isOpenAccount(data, 'accountId')
+              && isOpenAccount(data, 'toAccountId')));
+      }
+
       match /accounts/{accountId} {
         function isValidAccount(account) {
           return hasExactly(account, ['name', 'type', 'openingBalanceInPaise',
@@ -184,39 +215,9 @@ service cloud.firestore {
         }
 
         function isValidTransaction(transaction) {
-          let shared = ['type', 'amountInPaise', 'date', 'month', 'note',
-            'createdAt', 'updatedAt'];
-          return isAmountInPaise(transaction.amountInPaise)
-            && transaction.amountInPaise > 0
-            && transaction.note is string
-            && transaction.note.size() <= 200
+          return hasValidParts(transaction, ['date', 'month'])
             && transaction.date is string
             && transaction.date.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
-            && ((transaction.type == 'expense'
-                && hasFields(transaction,
-                  shared.concat(['categoryId', 'paymentMethodId', 'goalId']),
-                  ['accountId', 'toAccountId'])
-                && isText(transaction.categoryId, 100)
-                && isText(transaction.paymentMethodId, 100)
-                && (transaction.goalId == null
-                  || isText(transaction.goalId, 100))
-                && isAccountOrNull(transaction, 'accountId')
-                && isAccountOrNull(transaction, 'toAccountId')
-                && (transaction.get('toAccountId', null) == null
-                  || transaction.toAccountId
-                    != transaction.get('accountId', null)))
-              || (transaction.type == 'income'
-                && hasFields(transaction, shared.concat(['source']),
-                  ['accountId'])
-                && isAccountOrNull(transaction, 'accountId')
-                && transaction.source in ['salary', 'bonus', 'freelance',
-                  'refund', 'interest', 'other'])
-              || (transaction.type == 'transfer'
-                && hasExactly(transaction,
-                  shared.concat(['accountId', 'toAccountId']))
-                && transaction.accountId != transaction.toAccountId
-                && isOpenAccount(transaction, 'accountId')
-                && isOpenAccount(transaction, 'toAccountId')))
             && countsInValidMonth(transaction);
         }
 
@@ -341,6 +342,45 @@ service cloud.firestore {
         // There's no update, so a bill is only paid once a month.
         allow create: if canSave(uid)
           && isValidBillPayment(request.resource.data)
+          && hasValidTimes();
+      }
+
+      match /scheduledTransactions/{scheduleId} {
+        function isValidSchedule(schedule) {
+          return hasValidParts(schedule, ['name', 'frequency', 'startDate',
+              'endDate', 'activeFrom', 'isActive'])
+            && isText(schedule.name, 60)
+            && schedule.frequency in ['daily', 'weekly', 'monthly', 'yearly']
+            && isDate(schedule.startDate)
+            && (schedule.endDate == null || (isDate(schedule.endDate)
+              && schedule.endDate >= schedule.startDate))
+            && isDate(schedule.activeFrom)
+            && schedule.isActive is bool;
+        }
+
+        allow read, delete: if isVerifiedOwner(uid);
+        allow create, update: if canSave(uid)
+          && isValidSchedule(request.resource.data)
+          && hasValidTimes();
+      }
+
+      match /occurrences/{occurrenceId} {
+        function isValidOccurrence(occurrence) {
+          return hasExactly(occurrence, ['scheduleId', 'date', 'status',
+              'transactionId', 'createdAt', 'updatedAt'])
+            && isText(occurrence.scheduleId, 100)
+            && isDate(occurrence.date)
+            && occurrenceId == occurrence.scheduleId + '_' + occurrence.date
+            && ((occurrence.status == 'done'
+                && isText(occurrence.transactionId, 100))
+              || (occurrence.status == 'skipped'
+                && occurrence.transactionId == null));
+        }
+
+        allow read, delete: if isVerifiedOwner(uid);
+        // There's no update, so a date is only confirmed or skipped once.
+        allow create: if canSave(uid)
+          && isValidOccurrence(request.resource.data)
           && hasValidTimes();
       }
     }

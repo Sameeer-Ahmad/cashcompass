@@ -1,6 +1,10 @@
 import { createContext, useContext } from "react";
-import type { BillLink } from "@/lib/bill-payments";
-import type { Transaction, TransactionKind } from "@/lib/transactions";
+import type { TransactionLink } from "@/lib/transaction-links";
+import type {
+  IncomeSource,
+  Transaction,
+  TransactionKind,
+} from "@/lib/transactions";
 
 export type NewTransaction = {
   kind?: TransactionKind;
@@ -8,12 +12,17 @@ export type NewTransaction = {
   date?: string;
   // The month a salary is for.
   month?: string;
+  source?: IncomeSource;
   categoryId?: string;
-  goalId?: string;
-  accountId?: string;
-  toAccountId?: string;
-  billLink?: BillLink;
+  paymentMethodId?: string;
+  goalId?: string | null;
+  // null is no account. Without it, the form starts with the usual one.
+  accountId?: string | null;
+  toAccountId?: string | null;
   note?: string;
+  link?: TransactionLink;
+  // For a scheduled transaction, so only its details can change.
+  title?: string;
 };
 
 type TransactionDialog = {

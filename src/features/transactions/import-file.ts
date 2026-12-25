@@ -13,6 +13,7 @@ import { getAmountError, rupeesToPaise } from "@/lib/money";
 import { getSalaryMonth, lateSalaryDay, type Payday } from "@/lib/payday";
 import {
   incomeSources,
+  maxNoteLength,
   type IncomeSource,
   type PaymentMethod,
   type Transaction,
@@ -22,7 +23,6 @@ import {
 export const maxFileSize = 5 * 1024 * 1024;
 export const maxRows = 5000;
 
-const maxNoteLength = 200;
 // Bank statements start with the account's details, above the table.
 const rowsBeforeTable = 40;
 

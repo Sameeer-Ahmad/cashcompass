@@ -1,5 +1,6 @@
 import {
   CalendarCheck,
+  CalendarSync,
   ChartColumn,
   Landmark,
   LayoutDashboard,
@@ -39,6 +40,12 @@ export const navItems = [
     icon: CalendarCheck,
     inTabBar: false,
     hasMonth: true,
+  },
+  {
+    to: "/scheduled",
+    label: "Repeating transactions",
+    icon: CalendarSync,
+    inTabBar: false,
   },
   {
     to: "/reports",

@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TextLink } from "@/components/ui/text-link";
 import { BillsReminder } from "@/features/dashboard/bills-reminder";
 import { MoneyLeft } from "@/features/dashboard/money-left";
+import { ScheduledReminder } from "@/features/dashboard/scheduled-reminder";
 import { useMonth } from "@/hooks/use-month";
 import { useMonthOverview } from "@/hooks/use-month-overview";
 import { useUserData } from "@/hooks/use-user-data";
@@ -46,7 +47,12 @@ function DashboardPage() {
       return (
         <>
           <EmptyMonth />
-          {month === thisMonth && <BillsReminder />}
+          {month === thisMonth && (
+            <>
+              <BillsReminder />
+              <ScheduledReminder />
+            </>
+          )}
         </>
       );
 
@@ -59,6 +65,7 @@ function DashboardPage() {
               <SectionTitle>For you</SectionTitle>
               <div className="grid gap-5">
                 <BillsReminder />
+                <ScheduledReminder />
                 <TipList tips={tips.slice(0, 2)} />
               </div>
             </Card>

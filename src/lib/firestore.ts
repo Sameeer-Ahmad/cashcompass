@@ -40,6 +40,8 @@ export const userCollections = [
   "bills",
   "billPayments",
   "accounts",
+  "scheduledTransactions",
+  "occurrences",
 ] as const;
 
 type UserCollection = (typeof userCollections)[number];
