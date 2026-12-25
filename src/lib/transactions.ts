@@ -18,6 +18,8 @@ type SharedDetails = {
   // The month it counts in. A salary paid late in a month can be for the next one.
   month: string;
   note: string;
+  // Where the money came from, or where it went for income.
+  accountId: string | null;
 };
 
 export type ExpenseDetails = SharedDetails & {
@@ -25,21 +27,40 @@ export type ExpenseDetails = SharedDetails & {
   categoryId: string;
   paymentMethodId: string;
   goalId: string | null;
+  // Set when savings went into another of their accounts, so they still have it.
+  toAccountId: string | null;
 };
 
 type IncomeDetails = SharedDetails & { type: "income"; source: IncomeSource };
 
-export type TransactionDetails = ExpenseDetails | IncomeDetails;
+// Money moved between their own accounts, so it's neither spent nor received.
+type TransferDetails = SharedDetails & {
+  type: "transfer";
+  accountId: string;
+  toAccountId: string;
+};
+
+export type TransactionDetails =
+  ExpenseDetails | IncomeDetails | TransferDetails;
 
 export type Transaction = TransactionDetails & {
   id: string;
   createdAt: Timestamp;
 };
 
+// Transactions from before accounts existed don't have the account fields.
+export function readTransaction<Item extends Transaction>(item: Item): Item {
+  if (item.type === "transfer") return item;
+  const accountId = item.accountId ?? null;
+  return item.type === "expense"
+    ? { ...item, accountId, toAccountId: item.toAccountId ?? null }
+    : { ...item, accountId };
+}
+
 export type PaymentMethod = { id: string; name: string; order: number };
 
 // Money put away is an expense in a savings category.
-export type TransactionKind = "spent" | "saved" | "received";
+export type TransactionKind = "spent" | "saved" | "received" | "transfer";
 
 export function getTransactionTitle(
   transaction: TransactionDetails,
@@ -47,16 +68,31 @@ export function getTransactionTitle(
 ) {
   if (transaction.type === "income")
     return incomeSources[transaction.source].label;
+  if (transaction.type === "transfer") return "Moved money";
   const category = categories.find(({ id }) => id === transaction.categoryId);
   return category?.name ?? "Unknown category";
+}
+
+// Money put away is still theirs, so it isn't shown as a loss.
+export function getSign(
+  details: { type: TransactionDetails["type"]; categoryId?: string },
+  categories: Category[],
+) {
+  if (details.type === "income") return "+";
+  const category = categories.find(({ id }) => id === details.categoryId);
+  return details.type === "transfer" || category?.type === "savings" ? "" : "−";
 }
 
 export function isSameTransaction(
   a: TransactionDetails,
   b: TransactionDetails,
 ) {
-  const getReason = (details: TransactionDetails) =>
-    details.type === "income" ? details.source : details.categoryId;
+  const getReason = (details: TransactionDetails) => {
+    if (details.type === "income") return details.source;
+    return details.type === "expense"
+      ? details.categoryId
+      : `${details.accountId} ${details.toAccountId}`;
+  };
   return (
     a.type === b.type &&
     a.amountInPaise === b.amountInPaise &&
@@ -64,4 +100,18 @@ export function isSameTransaction(
     a.note === b.note &&
     getReason(a) === getReason(b)
   );
+}
+
+export function getToAccountId(details: TransactionDetails) {
+  return "toAccountId" in details ? details.toAccountId : null;
+}
+
+export function groupByDay(transactions: Transaction[]) {
+  const days = new Map<string, Transaction[]>();
+  for (const transaction of transactions) {
+    const day = days.get(transaction.date);
+    if (day) day.push(transaction);
+    else days.set(transaction.date, [transaction]);
+  }
+  return [...days];
 }

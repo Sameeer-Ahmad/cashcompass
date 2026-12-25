@@ -60,7 +60,7 @@ function ChangeList({
           return (
             <li key={category.id} className="flex items-center gap-3 py-2.5">
               <CategoryBadge name={category.icon} type={category.type} />
-              <span className="min-w-0 flex-1 truncate font-medium">
+              <span className="min-w-0 flex-1 wrap-anywhere font-medium">
                 {category.name}
               </span>
               <Icon className="size-4 text-muted" aria-hidden />

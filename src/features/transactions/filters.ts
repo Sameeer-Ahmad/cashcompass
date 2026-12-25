@@ -1,12 +1,17 @@
 import type { Category } from "@/lib/categories";
 import { rupeesToPaise } from "@/lib/money";
-import { getTransactionTitle, type Transaction } from "@/lib/transactions";
+import {
+  getToAccountId,
+  getTransactionTitle,
+  type Transaction,
+} from "@/lib/transactions";
 
 export const noFilters = {
   search: "",
   type: "all" as "all" | Transaction["type"],
   categoryId: "",
   paymentMethodId: "",
+  accountId: "",
   minAmount: "",
   maxAmount: "",
 };
@@ -34,6 +39,17 @@ export function filterTransactions(
         : { categoryId: undefined, paymentMethodId: undefined };
     if (filters.categoryId && filters.categoryId !== categoryId) return false;
     if (filters.paymentMethodId && filters.paymentMethodId !== paymentMethodId)
+      return false;
+
+    const { accountId } = transaction;
+    const toAccountId = getToAccountId(transaction);
+    if (filters.accountId === "none" && (accountId ?? toAccountId))
+      return false;
+    if (
+      filters.accountId &&
+      filters.accountId !== "none" &&
+      ![accountId, toAccountId].includes(filters.accountId)
+    )
       return false;
 
     const text = `${getTransactionTitle(transaction, categories)}\n${note}`;

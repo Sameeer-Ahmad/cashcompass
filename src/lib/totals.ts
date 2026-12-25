@@ -15,7 +15,7 @@ export function getTotals(transactions: Transaction[], categories: Category[]) {
   for (const transaction of transactions) {
     if (transaction.type === "income") received += transaction.amountInPaise;
     // An unknown category still counts, so the totals always add up.
-    else
+    else if (transaction.type === "expense")
       byType[types.get(transaction.categoryId) ?? "wants"] +=
         transaction.amountInPaise;
   }

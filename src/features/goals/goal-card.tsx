@@ -88,11 +88,17 @@ export function GoalCard({
       {deposits.length > 0 && (
         <details className="group border-t border-border pt-2">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg text-sm font-medium [&::-webkit-details-marker]:hidden">
-            Put in {formatCount(deposits.length, "time")}
-            <ChevronDown
-              className="size-5 text-muted group-open:rotate-180"
-              aria-hidden
-            />
+            <span>
+              You put in <Amount paise={saved - goal.startingAmountInPaise} />
+            </span>
+            <span className="flex items-center gap-1 text-link">
+              <span className="group-open:hidden">Show</span>
+              <span className="hidden group-open:inline">Hide</span>
+              <ChevronDown
+                className="size-5 group-open:rotate-180"
+                aria-hidden
+              />
+            </span>
           </summary>
           <ul className="-mx-2">
             {deposits.map((deposit) => (

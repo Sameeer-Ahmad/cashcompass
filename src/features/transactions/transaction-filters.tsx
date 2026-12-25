@@ -10,6 +10,7 @@ import { useUserData } from "@/hooks/use-user-data";
 import { getAmountError } from "@/lib/money";
 
 const types = { all: "All", expense: "Expenses", income: "Income" };
+const typesWithTransfers = { ...types, transfer: "Moved" };
 
 type TransactionFiltersProps = {
   filters: Filters;
@@ -20,12 +21,13 @@ export function TransactionFilters({
   filters,
   onChange,
 }: TransactionFiltersProps) {
-  const { categories, paymentMethods } = useUserData();
+  const { categories, paymentMethods, accounts } = useUserData();
   const panelId = useId();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(Boolean(filters.accountId));
   const activeCount = [
     filters.categoryId,
     filters.paymentMethodId,
+    filters.accountId,
     filters.minAmount || filters.maxAmount,
   ].filter(Boolean).length;
 
@@ -61,7 +63,7 @@ export function TransactionFilters({
         </Button>
         <Segments
           label="Show"
-          options={types}
+          options={accounts.length > 0 ? typesWithTransfers : types}
           value={filters.type}
           onChange={(type) => change({ type })}
           className="max-sm:w-full"
@@ -96,6 +98,21 @@ export function TransactionFilters({
               </option>
             ))}
           </SelectField>
+          {accounts.length > 0 && (
+            <SelectField
+              label="Account"
+              value={filters.accountId}
+              onChange={(event) => change({ accountId: event.target.value })}
+            >
+              <option value="">Any account</option>
+              <option value="none">No account</option>
+              {accounts.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </SelectField>
+          )}
           <AmountField
             label="From amount"
             placeholder="Any"

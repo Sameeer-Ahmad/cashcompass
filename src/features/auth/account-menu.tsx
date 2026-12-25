@@ -22,8 +22,8 @@ export function AccountMenu() {
             className="size-12 text-lg ring-2 ring-hero-foreground/30"
           />
           <div className="min-w-0">
-            <p className="truncate font-semibold">{name}</p>
-            <p className="truncate text-sm text-hero-muted">{email}</p>
+            <p className="wrap-anywhere font-semibold">{name}</p>
+            <p className="wrap-anywhere text-sm text-hero-muted">{email}</p>
           </div>
         </div>
       }
@@ -36,7 +36,7 @@ export function AccountMenu() {
             to: "/settings/payment-methods",
           },
           {
-            label: "Import transactions",
+            label: "Add from a file",
             icon: FileUp,
             to: "/settings/import",
           },

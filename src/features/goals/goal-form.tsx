@@ -102,7 +102,7 @@ export function GoalForm({ goal, putIn, onSave, onClose }: GoalFormProps) {
       starting: getOptionalAmountError(starting),
       category: categoryId
         ? undefined
-        : "Add or restore a savings category in Settings first.",
+        : "Add or bring back a savings category in Settings first.",
     };
     if (!found.target && !found.starting)
       if (startingAmountInPaise >= targetInPaise)

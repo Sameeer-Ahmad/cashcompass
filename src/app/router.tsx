@@ -71,6 +71,14 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/features/transactions/transactions-page"),
               },
               {
+                path: "/accounts",
+                lazy: () => import("@/features/accounts/accounts-page"),
+              },
+              {
+                path: "/accounts/:accountId",
+                lazy: () => import("@/features/accounts/account-page"),
+              },
+              {
                 path: "/budgets",
                 lazy: () => import("@/features/budgets/budgets-page"),
               },

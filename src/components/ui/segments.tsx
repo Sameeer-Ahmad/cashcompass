@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 type SegmentsProps<Value extends string> = {
   label: string;
-  options: Record<Value, ReactNode>;
+  options: Partial<Record<Value, ReactNode>>;
   value: Value;
   onChange: (value: Value) => void;
   className?: string;

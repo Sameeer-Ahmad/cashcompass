@@ -1,6 +1,6 @@
 import { useList, type Range } from "@/hooks/use-list";
 import type { Deposit } from "@/lib/goals";
-import type { Transaction } from "@/lib/transactions";
+import { readTransaction, type Transaction } from "@/lib/transactions";
 
 type TransactionList =
   | { status: "loading" }
@@ -18,12 +18,17 @@ function byNewest(a: Transaction, b: Transaction) {
 export function useTransactions(months: Range | null): TransactionList {
   const list = useList<Transaction>("transactions", "month", months);
   if (list.status !== "ready") return list;
-  return { status: "ready", transactions: list.items.toSorted(byNewest) };
+  return {
+    status: "ready",
+    transactions: list.items.map(readTransaction).toSorted(byNewest),
+  };
 }
 
 // Ids are letters and numbers, so this range has every goal.
 const allGoals = { from: "0", to: "~" };
 
 export function useDeposits() {
-  return useList<Deposit>("transactions", "goalId", allGoals);
+  const list = useList<Deposit>("transactions", "goalId", allGoals);
+  if (list.status !== "ready") return list;
+  return { status: "ready" as const, items: list.items.map(readTransaction) };
 }

@@ -61,7 +61,7 @@ export function CategoryForm({ category, onSave }: CategoryFormProps) {
         other.name.toLowerCase() === name.toLowerCase(),
     );
     if (sameName?.isArchived)
-      return "You have an archived category with this name. Restore it instead.";
+      return "You have a hidden category with this name. Bring it back instead.";
     if (sameName) return "You already have a category with this name.";
   }
 

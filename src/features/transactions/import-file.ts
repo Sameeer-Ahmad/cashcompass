@@ -1,3 +1,4 @@
+import { isActive, type Account } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import { parseCsv, unescapeFormula } from "@/lib/csv";
 import {
@@ -62,6 +63,8 @@ export const fields = {
   },
   month: { label: "Month", names: [/^month$/] },
   goal: { label: "Goal", names: [/^goal$/] },
+  account: { label: "Account", names: [/^(from )?account( name)?$/] },
+  toAccount: { label: "To account", names: [/^to account$/] },
 };
 
 export type Field = keyof typeof fields;
@@ -191,6 +194,7 @@ function readAmount(text: string) {
 
 const inWords = ["received", "income", "credit", "cr", "deposit", "in"];
 const savedWords = ["saved", "saving", "savings"];
+const transferWords = ["transferred", "transfer"];
 const outWords = ["spent", "expense", "debit", "dr", "withdrawal", "out"];
 
 type UnknownCategory = {
@@ -205,9 +209,11 @@ type ReadOptions = {
   categories: Category[];
   paymentMethods: PaymentMethod[];
   goals: Goal[];
+  accounts: Account[];
   payday: Payday;
   // Used when a row doesn't say how it was paid.
   paymentMethodId: string;
+  accountId: string | null;
   // What they picked for category names the app doesn't know.
   pickedCategories: Record<string, string>;
 };
@@ -227,10 +233,11 @@ export function readTransactions(
   { rows, columns }: Table,
   options: ReadOptions,
 ) {
-  const { categories, paymentMethods, goals, payday } = options;
+  const { categories, paymentMethods, goals, accounts, payday } = options;
   const transactions: TransactionDetails[] = [];
   const problems: { row: string; reason: string }[] = [];
   const unknownCategories = new Map<string, UnknownCategory>();
+  const unknownAccounts = new Set<string>();
 
   function getCell(row: string[], field: Field) {
     const column = columns[field];
@@ -274,6 +281,14 @@ export function readTransactions(
     );
   }
 
+  // A name that isn't one of their accounts is reported instead of guessed.
+  function getAccountId(name: string) {
+    if (!name) return null;
+    const account = findByName(accounts, name);
+    if (!account) unknownAccounts.add(name);
+    return account?.id ?? null;
+  }
+
   function getIncomeMonth(date: string, source: IncomeSource, text: string) {
     if (source !== "salary") return getMonth(date);
     const month = readMonth(text);
@@ -303,7 +318,12 @@ export function readTransactions(
       return "The amount is too high";
 
     const type = toKey(getCell(row, "type")).replace(/^money /, "");
-    if (type && ![...inWords, ...savedWords, ...outWords].includes(type))
+    const isTransfer = transferWords.includes(type);
+    if (
+      type &&
+      !isTransfer &&
+      ![...inWords, ...savedWords, ...outWords].includes(type)
+    )
       return `We don't know the type "${type}"`;
 
     function getIsIncome() {
@@ -317,7 +337,30 @@ export function readTransactions(
       .replace(/\s+/g, " ")
       .slice(0, maxNoteLength)
       .trim();
-    const shared = { amountInPaise: amount.paise, date };
+    const accountName = getCell(row, "account");
+    const accountId = accountName
+      ? getAccountId(accountName)
+      : options.accountId;
+    const toAccountName = getCell(row, "toAccount");
+    const shared = { amountInPaise: amount.paise, date, accountId };
+
+    if (isTransfer) {
+      const toAccountId = getAccountId(toAccountName);
+      if (!accountId || !toAccountId || accountId === toAccountId)
+        return "Moved money needs two of your accounts";
+      const isOpen = (id: string) =>
+        accounts.some((account) => account.id === id && isActive(account));
+      if (!isOpen(accountId) || !isOpen(toAccountId))
+        return "One of its accounts is hidden";
+      return {
+        ...shared,
+        type: "transfer",
+        month: getMonth(date),
+        note,
+        accountId,
+        toAccountId,
+      };
+    }
 
     if (getIsIncome()) {
       const source = Object.keys(incomeSources).find(
@@ -341,6 +384,8 @@ export function readTransactions(
       category.type === "savings"
         ? findByName(goals, getCell(row, "goal"))
         : undefined;
+    const toAccountId =
+      category.type === "savings" ? getAccountId(toAccountName) : null;
     return {
       ...shared,
       type: "expense",
@@ -349,6 +394,7 @@ export function readTransactions(
       categoryId: category.id,
       paymentMethodId: method?.id ?? options.paymentMethodId,
       goalId: goal?.id ?? null,
+      toAccountId: toAccountId === accountId ? null : toAccountId,
     };
   }
 
@@ -366,6 +412,7 @@ export function readTransactions(
     transactions,
     problems,
     unknownCategories: [...unknownCategories.values()],
+    unknownAccounts: [...unknownAccounts],
   };
 }
 

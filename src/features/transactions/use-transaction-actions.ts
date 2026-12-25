@@ -5,13 +5,16 @@ import { useSave } from "@/hooks/use-save";
 import { useToast } from "@/hooks/use-toast";
 import { useUserData } from "@/hooks/use-user-data";
 import { getBillPayment, type BillLink } from "@/lib/bill-payments";
+import { isActive, type Account } from "@/lib/accounts";
 import { formatMonth } from "@/lib/dates";
 import {
   createItems,
   deleteItems,
   getNewId,
   updateItem,
+  updateItems,
 } from "@/lib/firestore";
+import { formatCount } from "@/lib/text";
 import {
   getTransactionTitle,
   type Transaction,
@@ -25,7 +28,7 @@ function getDetails(transaction: Transaction): TransactionDetails {
 
 export function useTransactionActions() {
   const { uid } = useUser();
-  const { categories, goals, billPayments } = useUserData();
+  const { categories, goals, billPayments, accounts } = useUserData();
   const { month } = useMonth();
   const showToast = useToast();
   const save = useSave();
@@ -66,6 +69,15 @@ export function useTransactionActions() {
     );
   }
 
+  // firestore.rules doesn't let a transfer start using an archived account.
+  function canPutBack(transaction: Transaction) {
+    if (transaction.type !== "transfer") return true;
+    const { accountId, toAccountId } = transaction;
+    return [accountId, toAccountId].every((id) =>
+      accounts.some((account) => account.id === id && isActive(account)),
+    );
+  }
+
   function describe(details: TransactionDetails) {
     const goal =
       details.type === "expense" &&
@@ -84,6 +96,7 @@ export function useTransactionActions() {
   }
 
   return {
+    canPutBack,
     addTransaction(details: TransactionDetails, billLink?: BillLink) {
       const id = getNewId(uid, "transactions");
       const links = billLink && [billLink];
@@ -107,10 +120,26 @@ export function useTransactionActions() {
       showToast({
         message: "Changes saved",
         description: getNote(details),
-        action: {
-          label: "Undo",
-          onSelect: () => update(transaction.id, getDetails(transaction)),
-        },
+        action: canPutBack(transaction)
+          ? {
+              label: "Undo",
+              onSelect: () => update(transaction.id, getDetails(transaction)),
+            }
+          : undefined,
+      });
+    },
+    // For transactions that don't have an account yet.
+    setAccount(transactions: Transaction[], account: Account) {
+      const ids = transactions.map(({ id }) => id);
+      const change = (accountId: string | null) =>
+        save(
+          updateItems(uid, "transactions", ids, { accountId }),
+          "We couldn't set the account for all of them",
+        );
+      change(account.id);
+      showToast({
+        message: `${account.name} set for ${formatCount(ids.length, "transaction")}`,
+        action: { label: "Undo", onSelect: () => change(null) },
       });
     },
     removeTransaction(transaction: Transaction) {
@@ -121,10 +150,12 @@ export function useTransactionActions() {
       remove(transaction.id, links);
       showToast({
         message: `Deleted: ${describe(details)}`,
-        action: {
-          label: "Undo",
-          onSelect: () => void create(transaction.id, details, links),
-        },
+        action: canPutBack(transaction)
+          ? {
+              label: "Undo",
+              onSelect: () => void create(transaction.id, details, links),
+            }
+          : undefined,
       });
     },
   };

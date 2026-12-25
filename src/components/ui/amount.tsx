@@ -12,7 +12,7 @@ export function Amount({ paise, exact }: AmountProps) {
 
   if (isHidden)
     return (
-      <span className="whitespace-nowrap">
+      <span className="relative whitespace-nowrap">
         <span aria-hidden>{hiddenAmount}</span>
         <span className="sr-only">hidden amount</span>
       </span>

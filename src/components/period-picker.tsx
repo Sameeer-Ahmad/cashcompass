@@ -27,7 +27,7 @@ export function PeriodPicker({ choice }: { choice: PeriodChoice }) {
     <div className="flex flex-wrap items-end gap-3 max-sm:w-full">
       <div className="w-full sm:w-72">
         <SelectField
-          label="Period"
+          label="Which dates"
           hideLabel
           className="text-sm font-medium"
           value={periodId}

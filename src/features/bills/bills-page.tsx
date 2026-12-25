@@ -47,7 +47,7 @@ import type { Transaction } from "@/lib/transactions";
 function BillsPage() {
   const { uid } = useUser();
   const { month, today } = useMonth();
-  const { bills, billPayments } = useUserData();
+  const { bills, billPayments, accounts } = useUserData();
   const nearby = useTransactions({
     from: addMonths(month, -1),
     to: addMonths(month, 1),
@@ -167,7 +167,7 @@ function BillsPage() {
             onSelect: () => setActive(bill, false),
           }
         : {
-            label: "Resume",
+            label: "Start again",
             icon: Play,
             onSelect: () => setActive(bill, true),
           },
@@ -190,6 +190,7 @@ function BillsPage() {
               bills,
               billPayments,
               transactions,
+              accounts,
             )}
             onPickPayment={({ id }) => markAsPaid(status, id)}
             menuItems={getMenuItems(status.bill, status.payment)}
@@ -276,7 +277,7 @@ function BillsPage() {
                 <BillRow
                   key={bill.id}
                   bill={bill}
-                  detail="Not counted until you resume it"
+                  detail="Not counted until you start it again"
                   menuItems={getMenuItems(bill)}
                 />
               ))}
@@ -290,7 +291,8 @@ function BillsPage() {
   return (
     <>
       <PageHeader
-        title="Bills"
+        title="Monthly bills"
+        description="Rent, electricity and other bills. See what's due, and mark it when you pay."
         action={
           bills.length > 0 && (
             <Button variant="secondary" onClick={() => setForm({})}>

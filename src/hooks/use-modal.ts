@@ -1,8 +1,21 @@
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 
+const doubleClickTime = 500;
+
+// The second click of a double click on a button in the dialog would press
+// whatever is behind it.
+function ignoreDoubleClicks() {
+  const ignore = (event: MouseEvent) => {
+    if (event.detail > 1) event.stopPropagation();
+  };
+  addEventListener("click", ignore, true);
+  setTimeout(() => removeEventListener("click", ignore, true), doubleClickTime);
+}
+
 // Closes the dialog around an element, with its animation.
 export function closeDialog(element: Element | null) {
+  ignoreDoubleClicks();
   element?.closest("dialog")?.close();
 }
 

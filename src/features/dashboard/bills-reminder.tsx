@@ -41,7 +41,7 @@ export function BillsReminder() {
       />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{parts.join(", ")}</span>
-        <span className="block truncate text-sm text-muted">
+        <span className="block wrap-anywhere text-sm text-muted">
           {next.bill.name} · {getDueLabel(next.dueDate, today)}
         </span>
       </span>

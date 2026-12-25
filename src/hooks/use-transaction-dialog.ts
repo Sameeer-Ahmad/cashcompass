@@ -10,6 +10,8 @@ export type NewTransaction = {
   month?: string;
   categoryId?: string;
   goalId?: string;
+  accountId?: string;
+  toAccountId?: string;
   billLink?: BillLink;
   note?: string;
 };
