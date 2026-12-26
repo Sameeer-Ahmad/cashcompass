@@ -36,6 +36,7 @@ export const userCollections = [
   "accounts",
   "scheduledTransactions",
   "occurrences",
+  "aiResults",
 ] as const;
 
 type UserCollection = (typeof userCollections)[number];

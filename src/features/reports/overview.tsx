@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BiggestSpends } from "@/features/reports/biggest-spends";
 import { Comparison } from "@/features/reports/comparison";
 import { InsightList } from "@/features/reports/insight-list";
+import { SpendingCalendar } from "@/features/reports/spending-calendar";
 import { SpendingPace } from "@/features/reports/spending-pace";
 import { useAmounts } from "@/hooks/use-amounts";
 import { useMonth } from "@/hooks/use-month";
@@ -25,7 +26,12 @@ import {
   getPeriodLabel,
   getPreviousPeriod,
 } from "@/lib/period";
-import { filterByAccount, getRunningTotals } from "@/lib/reports";
+import {
+  filterByAccount,
+  getAverageDays,
+  getEverydaySpending,
+  getRunningTotals,
+} from "@/lib/reports";
 import { getTotals } from "@/lib/totals";
 
 type OverviewProps = {
@@ -127,6 +133,17 @@ export function Overview({ choice, accountId }: OverviewProps) {
             )}
           />
         </Card>
+      )}
+      {isOneMonth && (
+        <SpendingCalendar
+          key={month + accountId}
+          month={month}
+          days={getEverydaySpending(transactions, categories)}
+          averageDay={getAverageDays(
+            getEverydaySpending(recent, categories),
+            today < period.to ? today : period.to,
+          )}
+        />
       )}
       <Comparison
         period={period}
