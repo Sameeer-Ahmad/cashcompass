@@ -1,17 +1,22 @@
 import { ApiError } from "@google/genai";
-import { isLoggedIn } from "../server/auth.js";
+import { getLoginProblem } from "../server/auth.js";
 import { readRequest } from "../server/check-request.js";
 import { askGemini, isGeminiSetUp } from "../server/gemini.js";
 import { questions } from "../server/questions.js";
-import {
-  readAiResult,
-  type AiFeature,
-  type AiInputs,
-  type AiProblem,
-} from "../src/lib/ai.js";
+import { readAiResult, type AiFeature, type AiInputs } from "../src/lib/ai.js";
 
-function fail(problem: AiProblem, status: number) {
-  return Response.json({ problem }, { status });
+const statuses = {
+  signIn: 401,
+  notOwner: 403,
+  badRequest: 400,
+  limit: 429,
+  notSetUp: 503,
+  badAnswer: 502,
+  unavailable: 503,
+};
+
+function fail(problem: keyof typeof statuses) {
+  return Response.json({ problem }, { status: statuses[problem] });
 }
 
 async function getAnswer<Feature extends AiFeature>(
@@ -21,20 +26,21 @@ async function getAnswer<Feature extends AiFeature>(
   try {
     const answer = await askGemini(questions[feature](input), input);
     const result = readAiResult(feature, JSON.parse(answer), input);
-    return result ? Response.json(result) : fail("badAnswer", 502);
+    return result ? Response.json(result) : fail("badAnswer");
   } catch (error) {
     const status = error instanceof ApiError ? error.status : undefined;
     console.error(`Gemini failed for ${feature}`, status ?? error);
-    return status === 429 ? fail("limit", 429) : fail("unavailable", 503);
+    return fail(status === 429 ? "limit" : "unavailable");
   }
 }
 
 // Insights, budget planner and savings coach all ask here.
 export async function POST(request: Request) {
-  if (!(await isLoggedIn(request))) return fail("signIn", 401);
+  const loginProblem = await getLoginProblem(request);
+  if (loginProblem) return fail(loginProblem);
 
   const body = readRequest(await request.text());
-  if (!body) return fail("badRequest", 400);
-  if (!isGeminiSetUp()) return fail("notSetUp", 503);
+  if (!body) return fail("badRequest");
+  if (!isGeminiSetUp()) return fail("notSetUp");
   return getAnswer(body.feature, body.input);
 }

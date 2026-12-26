@@ -17,9 +17,13 @@ const problems: Record<AiProblem, { title: string; text?: string }> = {
     title: "Your login has expired",
     text: "Log out and log in again, then try once more.",
   },
+  notOwner: {
+    title: "AI isn't available for this account",
+    text: "AI features are currently available only to the app owner.",
+  },
   notSetUp: {
     title: "AI isn't set up yet",
-    text: "The Gemini key is missing on the server.",
+    text: "The Gemini key or the allowed account is missing on the server.",
   },
   badAnswer: {
     title: "That answer didn't match your numbers",
@@ -118,9 +122,11 @@ export function AiPanel({
         <div className="min-w-0 flex-1 basis-60">
           <ProblemText problem={status} />
         </div>
-        <Button variant="secondary" onClick={ask}>
-          Try again
-        </Button>
+        {status !== "notOwner" && (
+          <Button variant="secondary" onClick={ask}>
+            Try again
+          </Button>
+        )}
       </Card>
     );
 

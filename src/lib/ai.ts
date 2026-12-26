@@ -76,6 +76,7 @@ export type AiResults = {
 
 export type AiProblem =
   | "signIn"
+  | "notOwner"
   | "badRequest"
   | "limit"
   | "notSetUp"
