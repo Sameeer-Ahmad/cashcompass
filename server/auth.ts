@@ -15,11 +15,11 @@ export async function isLoggedIn(request: Request) {
   if (projectId?.startsWith("demo-")) return true;
 
   try {
-    await jwtVerify(token, googleKeys, {
+    const { payload } = await jwtVerify(token, googleKeys, {
       issuer: `https://securetoken.google.com/${projectId}`,
       audience: projectId,
     });
-    return true;
+    return payload.email_verified === true;
   } catch {
     return false;
   }
