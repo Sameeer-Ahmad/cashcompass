@@ -1,4 +1,4 @@
-// firestore.rules checks the same limit: ₹100 crore.
+// ₹100 crore.
 const maxAmountInPaise = 100_000_000_000;
 
 const wholeRupees = new Intl.NumberFormat("en-IN", {

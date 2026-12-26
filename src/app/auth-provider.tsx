@@ -7,7 +7,7 @@ async function getStatus(user: User) {
   const { claims } = await user.getIdTokenResult();
   if (!claims.email_verified) {
     if (!user.emailVerified) return "unverified";
-    // Verified after this token was made. The database needs a new one.
+    // Verified after this token was made.
     await user.getIdToken(true);
   }
 

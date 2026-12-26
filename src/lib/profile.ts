@@ -31,7 +31,6 @@ export const defaultSettings = {
   plan: null,
 } satisfies Partial<Profile>;
 
-// firestore.rules checks the same limit.
 const maxNameLength = 100;
 
 export function getNameError(name: string) {

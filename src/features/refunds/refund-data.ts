@@ -19,8 +19,7 @@ function getRef(uid: string, id: string) {
   return doc(getUserCollection(uid, "transactions"), id);
 }
 
-// Both are saved, or neither. firestore.rules checks that they still match, so
-// a second tab can't refund more than the expense.
+// Both are saved, or neither.
 function saveWithExpense(
   uid: string,
   { id, refundOf }: Pick<Refund, "id" | "refundOf">,
@@ -96,7 +95,6 @@ export async function updateExpense(
           categoryId,
           updatedAt: serverTimestamp(),
         });
-  // The total is sent along, so this fails if it changed in the meantime.
   batch.update(getRef(uid, id), {
     ...details,
     refundedInPaise,

@@ -27,7 +27,6 @@ import {
 } from "@/lib/money";
 import { maxNameLength } from "@/lib/text";
 
-// firestore.rules checks the same limit.
 const maxDescriptionLength = 200;
 
 const usualColors: Record<AccountType, AccountColor> = {

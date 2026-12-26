@@ -1,4 +1,3 @@
-// firestore.rules checks the same limit.
 export const maxNameLength = 60;
 
 export function formatCount(count: number, noun: string) {

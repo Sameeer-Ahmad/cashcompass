@@ -15,7 +15,6 @@ import { createItem, getNewId, updateItem } from "@/lib/firestore";
 import type { PaymentMethod } from "@/lib/transactions";
 
 const maxPaymentMethods = 20;
-// firestore.rules checks the same limit.
 const maxNameLength = 40;
 
 // Transactions keep pointing to these, so they can be renamed but not deleted.

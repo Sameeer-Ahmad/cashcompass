@@ -71,7 +71,7 @@ export function isActive({ archivedOn }: Account) {
   return archivedOn === null;
 }
 
-// firestore.rules doesn't let a transfer start using an archived account.
+// A transfer needs both of its accounts to be open.
 export function hasOpenAccounts(
   details: Pick<TransactionDetails, "type" | "accountId"> & {
     toAccountId?: string | null;

@@ -47,8 +47,7 @@ function getOccurrenceId({ scheduleId, date }: OccurrenceLink) {
   return `${scheduleId}_${date}`;
 }
 
-// One for each schedule and date. firestore.rules never lets it be replaced, so
-// two tabs can't confirm the same date.
+// One for each schedule and date.
 export function getOccurrenceRecord(
   link: OccurrenceLink,
   transactionId: string | null,
