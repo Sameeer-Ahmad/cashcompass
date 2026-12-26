@@ -1,5 +1,6 @@
 import { ApiError } from "@google/genai";
 import { isLoggedIn } from "../server/auth.js";
+import { readRequest } from "../server/check-request.js";
 import { askGemini, isGeminiSetUp } from "../server/gemini.js";
 import { questions } from "../server/questions.js";
 import {
@@ -31,8 +32,9 @@ async function getAnswer<Feature extends AiFeature>(
 // Insights, budget planner and savings coach all ask here.
 export async function POST(request: Request) {
   if (!(await isLoggedIn(request))) return fail("signIn", 401);
-  if (!isGeminiSetUp()) return fail("notSetUp", 503);
 
-  const { feature, input } = JSON.parse(await request.text());
-  return getAnswer(feature as AiFeature, input);
+  const body = readRequest(await request.text());
+  if (!body) return fail("badRequest", 400);
+  if (!isGeminiSetUp()) return fail("notSetUp", 503);
+  return getAnswer(body.feature, body.input);
 }

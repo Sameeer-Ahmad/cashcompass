@@ -75,7 +75,13 @@ export type AiResults = {
 };
 
 export type AiProblem =
-  "signIn" | "limit" | "notSetUp" | "badAnswer" | "unavailable" | "offline";
+  | "signIn"
+  | "badRequest"
+  | "limit"
+  | "notSetUp"
+  | "badAnswer"
+  | "unavailable"
+  | "offline";
 
 // Raise this when the prompts change, so saved answers count as old.
 export const promptVersion = 2;

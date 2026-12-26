@@ -25,6 +25,7 @@ const problems: Record<AiProblem, { title: string; text?: string }> = {
     title: "That answer didn't match your numbers",
     text: "So we didn't show it. Please try again.",
   },
+  badRequest: { title: "We couldn't ask Gemini" },
   unavailable: {
     title: "Gemini didn't answer",
     text: "It's often just busy. Try again in a minute.",
