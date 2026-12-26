@@ -2,8 +2,7 @@ export type BillLink = { billId: string; billMonth: string };
 
 export type BillPayment = BillLink & { id: string; transactionId: string };
 
-// One for each bill and month. firestore.rules never lets it be replaced, so
-// two tabs can't pay the same bill.
+// One for each bill and month.
 export function getBillPayment(link: BillLink, transactionId: string) {
   return {
     name: "billPayments" as const,

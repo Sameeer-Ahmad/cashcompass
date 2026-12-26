@@ -10,7 +10,7 @@ import {
 // "end" is paid on the last working day and spent the month after.
 export type Payday = "start" | "end";
 
-// From this day a salary can count in the next month. firestore.rules checks it too.
+// From this day a salary can count in the next month.
 export const lateSalaryDay = 20;
 
 export function getPayday(month: string, payday: Payday) {

@@ -45,7 +45,6 @@ import {
 } from "@/lib/transactions";
 
 const batchSize = 250;
-// firestore.rules looks up every account in a batch, and may do only 20 lookups.
 const accountsPerBatch = 8;
 const previewCount = 8;
 const problemCount = 20;

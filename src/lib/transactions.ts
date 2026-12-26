@@ -10,7 +10,6 @@ export const incomeSources = {
   other: { label: "Other", icon: "coins" },
 };
 
-// firestore.rules checks the same limit.
 export const maxNoteLength = 200;
 
 export type IncomeSource = keyof typeof incomeSources;
@@ -61,7 +60,7 @@ type Saved = { id: string; createdAt: Timestamp };
 export type Expense = ExpenseDetails &
   Saved & {
     refundedInPaise: number;
-    // The refund that last changed refundedInPaise, for firestore.rules.
+    // The refund that last changed refundedInPaise.
     lastRefundId?: string;
   };
 

@@ -32,7 +32,6 @@ const batchSize = 400;
 const db = getFirestore(signInApp);
 if (isEmulatorMode) connectFirestoreEmulator(db, "127.0.0.1", 8080);
 
-// firestore.rules only allows this right after they confirm who they are.
 export async function confirmIdentity(user: User, password?: string) {
   await updateCurrentUser(signInAuth, user);
   const current = signInAuth.currentUser!;
@@ -69,8 +68,7 @@ function clearDeviceData(uid: string) {
 // The login goes last, so they can try again if something fails on the way.
 export async function deleteAccount() {
   const user = signInAuth.currentUser!;
-  // Other devices log out without a profile, and firestore.rules refuses
-  // anything they still try to save.
+  // Other devices log out without a profile.
   const batch = writeBatch(db);
   batch.set(doc(db, "deletedAccounts", user.uid), {
     deletedAt: serverTimestamp(),

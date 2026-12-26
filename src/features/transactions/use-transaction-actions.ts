@@ -77,7 +77,6 @@ export function useTransactionActions() {
     );
   }
 
-  // The refunds go first, because firestore.rules keeps an expense that has some.
   function remove(
     id: string,
     links: TransactionLink[] = [],
