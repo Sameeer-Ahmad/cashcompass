@@ -37,6 +37,7 @@ function Layout() {
   const { monthSearch } = useMonth();
   const hasMonth =
     pathname.startsWith("/accounts/") ||
+    pathname.startsWith("/guide/") ||
     navItems.some((item) => item.to === pathname && item.hasMonth);
 
   return (

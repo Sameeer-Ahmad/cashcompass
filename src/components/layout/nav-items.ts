@@ -2,6 +2,7 @@ import {
   CalendarCheck,
   CalendarSync,
   ChartColumn,
+  Compass,
   Landmark,
   LayoutDashboard,
   ReceiptText,
@@ -51,8 +52,14 @@ export const navItems = [
     to: "/reports",
     label: "Reports",
     icon: ChartColumn,
-
     inTabBar: true,
+    hasMonth: true,
+  },
+  {
+    to: "/guide",
+    label: "Money guide",
+    icon: Compass,
+    inTabBar: false,
     hasMonth: true,
   },
   { to: "/settings", label: "Settings", icon: Settings, inTabBar: false },
