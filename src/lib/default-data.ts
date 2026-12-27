@@ -2,7 +2,7 @@ import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { cardBillCategoryId, type CategoryType } from "@/lib/categories";
 import { db } from "@/lib/firestore";
 
-const defaultCategories: Record<
+export const defaultCategories: Record<
   CategoryType,
   [id: string, name: string, icon: string][]
 > = {

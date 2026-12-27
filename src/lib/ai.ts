@@ -1,7 +1,7 @@
 // Shared by the app and the server, so it can't import from either of them.
 // Amounts are in whole rupees. Nothing a person typed is in here, not even the
 // name of a category. Only its id, which is a word for the ones we add, such as
-// "eating-out", and random letters for their own.
+// "eating-out", and has no meaning for the ones they named.
 
 export type AiFeature = "insights" | "budget" | "coach";
 
@@ -86,7 +86,7 @@ export type AiProblem =
   | "offline";
 
 // Raise this when the prompts change, so saved answers count as old.
-export const promptVersion = 2;
+export const promptVersion = 3;
 
 export const maxCategories = 12;
 export const maxRequestsPerDay = 10;

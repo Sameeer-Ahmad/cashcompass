@@ -13,7 +13,7 @@ Rules:
 - Never write a digit, an amount, a percentage or a date. The app shows the figures next to your words.
 - Use short, everyday English and speak to them as "you". Be kind and specific, never strict.
 - Only say what the figures show. Don't guess reasons, and don't give investment, tax or loan advice.
-- Each category has only an "id", such as "eating-out". Write it as normal words. An id of random letters is a category they made themselves: never write that id, say "this category".`;
+- Each category has only an "id", such as "eating-out". Write it as normal words. An id of random letters, or one that starts with "own-", is a category they named themselves: never write that id, say "this category".`;
 
 function getObject(fields: Record<string, object>) {
   return {
@@ -41,7 +41,7 @@ export const questions: {
 Task: explain this month to them. They already see the figures, so say what they mean instead of reading them out.
 - "now" is this month and "before" is the same days of the month before. "howOften" says if they paid more or less often than before, and "eachCost" says if each payment cost more or less. "savingsRates" is the share of income put away each month, oldest first.
 - Never write a number as a word either, such as "two", "half" or "double".
-- "change": one or two short sentences on why their spending went up or down. Name the categories that made the biggest difference, and say why with "howOften" and "eachCost". Don't mention one that is "same". Call an id of random letters "one of your own categories" here. Leave it empty when "before" is null.
+- "change": one or two short sentences on why their spending went up or down. Name the categories that made the biggest difference, and say why with "howOften" and "eachCost". Don't mention one that is "same". Call a category they named themselves "one of your own categories" here. Leave it empty when "before" is null.
 - "observations": write at least 3 and at most ${maxAnswers}, about what matters most to them. Include something "good" that is going well and something that needs "attention", when the figures show both. Skip what is obvious, such as that they received money or paid their rent. "topic" says which figure it is about. Use each topic once.
 - "nextSteps": write 2 or ${maxNextSteps} practical things to do next, the most useful one first. Each must follow from the figures and name the category or habit it is about. "page" is where they can do it: "budget" sets monthly limits, "coach" finds small ways to save, "goals" has their savings goals, "bills" has their monthly bills. Use each page once.
 - "title": at most 8 words. "text": one or two short sentences on what it means for them, or on what to do.`,

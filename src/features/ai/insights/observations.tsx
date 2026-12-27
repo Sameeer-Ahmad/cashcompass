@@ -3,6 +3,7 @@ import { Amount } from "@/components/ui/amount";
 import { Card } from "@/components/ui/card";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { SectionTitle } from "@/components/ui/section-title";
+import { getAiId } from "@/features/ai/category-id";
 import type { MonthStory } from "@/features/ai/insights/month-story";
 import type { AiResults } from "@/lib/ai";
 
@@ -72,7 +73,7 @@ function TopicFigures({ topic, story }: { topic: string; story: MonthStory }) {
   const isTotal =
     topic === "received" || topic === "spent" || topic === "saved";
   const spend = story.categorySpends.find(
-    ({ category }) => category.id === topic,
+    ({ category }) => getAiId(category) === topic,
   );
   const now = isTotal ? totals[topic] : spend?.now;
   const before = isTotal ? totalsBefore?.[topic] : spend?.before;

@@ -1,11 +1,20 @@
 import type { Category } from "@/lib/categories";
-import { addMonths, formatMonthName, listMonths } from "@/lib/dates";
+import {
+  addMonths,
+  formatMonthName,
+  getDayOfMonth,
+  getMonth,
+  listMonths,
+} from "@/lib/dates";
 import { getSpentByCategory } from "@/lib/limits";
 import { getTotals } from "@/lib/totals";
 import type { Transaction } from "@/lib/transactions";
 
 // One month can be unusual, so suggestions need at least two whole ones.
 export const minPastMonths = 2;
+
+// Someone who starts after this day has only added a part of that month.
+const latestStartDay = 7;
 
 export function getPastRange(thisMonth: string) {
   return { from: addMonths(thisMonth, -3), to: addMonths(thisMonth, -1) };
@@ -29,6 +38,13 @@ export function getPastMonths(
   thisMonth: string,
 ) {
   const { from, to } = getPastRange(thisMonth);
+  const [firstDate] = transactions
+    .filter(({ type }) => type === "expense")
+    .map(({ date }) => date)
+    .toSorted();
+  const isWhole = (month: string) =>
+    month !== getMonth(firstDate) || getDayOfMonth(firstDate) <= latestStartDay;
+
   const months = listMonths(from, to)
     .map((month) => {
       const own = transactions.filter((item) => item.month === month);
@@ -41,7 +57,7 @@ export function getPastMonths(
           .reduce((sum, { amountInPaise }) => sum + amountInPaise, 0),
       };
     })
-    .filter(({ totals }) => totals.spent > 0);
+    .filter(({ month, totals }) => totals.spent > 0 && isWhole(month));
 
   return {
     months: months.map(({ month }) => month),

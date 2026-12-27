@@ -1,3 +1,4 @@
+import { getAiId } from "@/features/ai/category-id";
 import {
   getAverage,
   getChoices,
@@ -117,7 +118,7 @@ export function getBudgetPlan({
       .filter(({ choices }) => choices.length > 0)
       .slice(0, maxCategories)
       .map(({ category, pastMonths, choices }) => ({
-        id: category.id,
+        id: getAiId(category),
         type: category.type,
         pastMonths: pastMonths.map(toRoundRupees),
         choices,
@@ -169,7 +170,9 @@ export function sortSuggestions(
   { suggestions }: AiResults["budget"],
 ) {
   const all = rows.map((row) => {
-    const suggestion = suggestions.find(({ id }) => id === row.category.id);
+    const suggestion = suggestions.find(
+      ({ id }) => id === getAiId(row.category),
+    );
     const amount = suggestion && suggestion.amount * 100;
     const isClose =
       amount !== undefined &&
