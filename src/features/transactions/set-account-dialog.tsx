@@ -29,12 +29,15 @@ export function SetAccountDialog({
   const choices = accounts.filter(
     (account) => isActive(account) && !(hasIncome && account.type === "card"),
   );
+  const hidesCards = choices.length < accounts.filter(isActive).length;
   const account = choices.find(({ id }) => id === accountId);
   const earlierCount = account
     ? transactions.filter(({ date }) => date < account.openingDate).length
     : 0;
 
   function getHint() {
+    if (!account && hidesCards)
+      return "Credit cards aren't shown, because some of this is money you received.";
     if (!account)
       return transactions.length === 1
         ? "It will get the account you pick."

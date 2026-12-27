@@ -324,7 +324,7 @@ function WithoutAccount({
       </div>
       <Link
         to="/transactions"
-        state={{ accountId: "none", dates: { from, to }, isPicking: true }}
+        state={{ dates: { from, to }, isPicking: true }}
         className="inline-flex min-h-11 items-center rounded-lg bg-primary/10 px-4 text-sm font-semibold text-link transition hover:bg-primary/15"
       >
         Choose account

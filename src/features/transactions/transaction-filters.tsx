@@ -14,25 +14,20 @@ const typesWithTransfers = { ...types, transfer: "Moved" };
 
 type TransactionFiltersProps = {
   filters: Filters;
-  // The page itself says that only the ones without an account are shown.
-  isPicking: boolean;
   onChange: (filters: Filters) => void;
 };
 
 export function TransactionFilters({
   filters,
-  isPicking,
   onChange,
 }: TransactionFiltersProps) {
   const { categories, paymentMethods, accounts } = useUserData();
   const panelId = useId();
-  const [isOpen, setIsOpen] = useState(
-    Boolean(filters.accountId) && !isPicking,
-  );
+  const [isOpen, setIsOpen] = useState(Boolean(filters.accountId));
   const activeCount = [
     filters.categoryId,
     filters.paymentMethodId,
-    !isPicking && filters.accountId,
+    filters.accountId,
     filters.minAmount || filters.maxAmount,
   ].filter(Boolean).length;
 
