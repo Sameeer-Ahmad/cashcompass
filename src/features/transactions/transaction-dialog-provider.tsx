@@ -60,7 +60,7 @@ export function TransactionDialogProvider({
           title={
             form.transaction
               ? "Edit transaction"
-              : (form.start?.title ?? "Add transaction")
+              : (form.start?.title ?? "Add Transaction")
           }
           onClose={() => setForm(undefined)}
         >

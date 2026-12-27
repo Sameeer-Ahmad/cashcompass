@@ -42,7 +42,7 @@ export function SelectField({
         />
       </div>
       {error && (
-        <p id={`${id}-error`} className="text-sm text-danger">
+        <p id={`${id}-error`} className="text-xs text-danger">
           {error}
         </p>
       )}

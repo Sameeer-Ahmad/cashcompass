@@ -241,14 +241,14 @@ function BillsPage() {
             </p>
           ) : (
             <>
-              <h2 className="text-sm text-muted">
+              <h2 className="text-xs text-muted">
                 {unpaid.length > 0 ? "Still to pay" : "All paid"} in{" "}
                 {formatMonthName(month)}
               </h2>
-              <p className="mt-1 text-3xl font-bold tracking-tight md:text-4xl">
+              <p className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">
                 <Amount paise={toPay} />
               </p>
-              <p className="mt-3 mb-1.5 text-sm text-muted">
+              <p className="mt-3 mb-1.5 text-xs text-muted">
                 {paidCount} of {formatCount(due.length, "bill")} paid
               </p>
               <ProgressBar
@@ -291,7 +291,7 @@ function BillsPage() {
   return (
     <>
       <PageHeader
-        title="Monthly bills"
+        title="Monthly Bills"
         description="Rent, electricity and other bills. See what's due, and mark it when you pay."
         action={
           bills.length > 0 && (

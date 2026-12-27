@@ -58,7 +58,7 @@ function Story({ story, month, ai, answer }: StoryProps) {
   return (
     <>
       <Card className="tabular-nums">
-        <h2 className="text-sm text-muted">
+        <h2 className="text-xs text-muted">
           <span className="font-semibold text-foreground">
             {formatMonth(month)}
           </span>
@@ -120,7 +120,7 @@ function Story({ story, month, ai, answer }: StoryProps) {
         </>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 text-sm text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 text-xs text-muted">
         {answer ? (
           <AiNote ai={ai} basedOn={basedOn} />
         ) : (
@@ -145,11 +145,11 @@ function Figure({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-sm text-muted first-letter:uppercase">{label}</dt>
-      <dd className="text-xl font-bold tracking-tight proportional-nums">
+      <dt className="text-xs text-muted first-letter:uppercase">{label}</dt>
+      <dd className="text-lg font-bold tracking-tight proportional-nums">
         {children}
       </dd>
-      {note && <dd className="text-sm text-muted">{note}</dd>}
+      {note && <dd className="text-xs text-muted">{note}</dd>}
     </div>
   );
 }

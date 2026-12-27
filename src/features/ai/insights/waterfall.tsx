@@ -78,7 +78,7 @@ export function Waterfall({ steps, explanation }: WaterfallProps) {
           {explanation}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-2 text-sm text-muted">
+      <div className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-2 text-xs text-muted">
         <p>Pick one to see why.</p>
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {usedTypes.map((type) => (
@@ -186,12 +186,12 @@ function StepDetails({ step }: { step: Step }) {
     >
       <div className="min-w-0">
         <p className="wrap-anywhere text-muted">{name}</p>
-        <p className="text-2xl font-bold tracking-tight">
+        <p className="text-xl font-bold tracking-tight">
           <Amount paise={Math.abs(difference)} />{" "}
           {difference < 0 ? "less" : "more"}
         </p>
         {before > 0 && now > 0 && (
-          <p className="text-sm text-muted">{formatChange(now, before)}</p>
+          <p className="text-xs text-muted">{formatChange(now, before)}</p>
         )}
         {payments && (
           <p className="mt-2 text-sm">

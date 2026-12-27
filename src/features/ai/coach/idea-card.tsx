@@ -40,13 +40,13 @@ export function IdeaCard({
           name={category?.icon ?? "piggy-bank"}
           type={category?.type ?? "savings"}
         />
-        <p className="min-w-0 wrap-anywhere text-sm font-medium text-muted">
+        <p className="min-w-0 wrap-anywhere text-xs font-medium text-muted">
           {category?.name ?? "Money left over"}
         </p>
       </div>
       <div>
         <h3 className="wrap-anywhere font-semibold">{title}</h3>
-        <p className="mt-1 text-sm text-muted">{text}</p>
+        <p className="mt-1 text-xs text-muted">{text}</p>
       </div>
       <div className="mt-auto">
         <div aria-hidden className="flex h-2.5 overflow-hidden rounded-full">
@@ -62,14 +62,14 @@ export function IdeaCard({
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <p>
-          <span className="text-2xl font-bold tracking-tight">
+          <span className="text-xl font-bold tracking-tight">
             <Amount paise={saving} />
           </span>{" "}
-          <span className="text-sm text-muted">
+          <span className="text-xs text-muted">
             could stay with you a month
           </span>
         </p>
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted">
           <Amount paise={saving * 12} /> in a year
         </p>
       </div>

@@ -260,7 +260,7 @@ export function ScheduleForm({ schedule, onSave, onClose }: ScheduleFormProps) {
         )}
         {bill && (
           <p className="rounded-lg bg-warning/10 px-3 py-2 text-sm">
-            You already track {bill.name} in Monthly bills. Use only one of
+            You already track {bill.name} in Monthly Bills. Use only one of
             them, so the same payment isn't added twice.
           </p>
         )}
@@ -332,7 +332,7 @@ export function ScheduleForm({ schedule, onSave, onClose }: ScheduleFormProps) {
             )}
           </div>
           {isRetimed && (
-            <p className="text-sm text-muted">
+            <p className="text-xs text-muted">
               The new dates count from{" "}
               {startDate > today ? formatDate(startDate) : "today"}. Earlier
               ones you haven't added are left out.

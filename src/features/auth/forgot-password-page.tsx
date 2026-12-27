@@ -4,6 +4,7 @@ import { useLocation } from "react-router";
 import { PageHeader } from "@/components/layout/page-header";
 import { FormMessage } from "@/components/ui/form-message";
 import { TextLink } from "@/components/ui/text-link";
+import { AuthCard } from "@/features/auth/auth-card";
 import { AuthForm } from "@/features/auth/auth-form";
 import { auth } from "@/lib/firebase";
 
@@ -20,28 +21,28 @@ function ForgotPasswordPage() {
 
   return (
     <>
-      <PageHeader
-        title="Reset your password"
-        description="Get a link to choose a new password."
-      />
-      {sentTo ? (
-        <div className="mt-6">
-          <FormMessage tone="success">
-            {`If an account exists for ${sentTo}, we've sent a link. It may be in your spam folder.`}
-          </FormMessage>
-        </div>
-      ) : (
-        <AuthForm
-          submitLabel="Send link"
-          submittingLabel="Sending…"
-          onSubmit={sendLink}
+      <AuthCard>
+        <PageHeader
+          title="Reset your password"
+          description="Get a link to choose a new password."
         />
-      )}
-      <div className="mt-4">
-        <TextLink to="/login" state={state}>
-          Back to log in
-        </TextLink>
-      </div>
+        {sentTo ? (
+          <div className="mt-6">
+            <FormMessage tone="success">
+              {`If an account exists for ${sentTo}, we've sent a link. It may be in your spam folder.`}
+            </FormMessage>
+          </div>
+        ) : (
+          <AuthForm
+            submitLabel="Send link"
+            submittingLabel="Sending…"
+            onSubmit={sendLink}
+          />
+        )}
+      </AuthCard>
+      <TextLink to="/login" state={state} className="mt-2 flex justify-center">
+        Back to log in
+      </TextLink>
     </>
   );
 }

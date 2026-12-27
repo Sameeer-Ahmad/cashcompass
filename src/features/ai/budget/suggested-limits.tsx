@@ -142,7 +142,7 @@ export function SuggestedLimits({
       {fine.length > 0 && (
         <Card>
           <SectionTitle>No change needed</SectionTitle>
-          <p className="-mt-3 mb-3 text-sm text-muted">
+          <p className="-mt-3 mb-3 text-xs text-muted">
             These limits already fit what you usually spend.
           </p>
           <KeptRows rows={fine.map(({ row }) => row)} />
@@ -151,7 +151,7 @@ export function SuggestedLimits({
       {unknown.length > 0 && (
         <Card>
           <SectionTitle>No suggestion</SectionTitle>
-          <p className="-mt-3 mb-3 text-sm text-muted">
+          <p className="-mt-3 mb-3 text-xs text-muted">
             You can still set a limit for these yourself in Budget.
           </p>
           <KeptRows rows={unknown.map(({ row }) => row)} />

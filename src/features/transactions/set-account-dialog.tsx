@@ -75,7 +75,7 @@ export function SetAccountDialog({
           error={errors.account}
           onChange={setAccountId}
         />
-        <output className="text-sm text-muted">{getHint()}</output>
+        <output className="text-xs text-muted">{getHint()}</output>
       </DialogForm>
     </Dialog>
   );

@@ -43,8 +43,8 @@ function TargetLine({ name, plan }: { name: TargetName; plan: Plan }) {
   return (
     <li>
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <span className="font-semibold">{label}</span>
-        <span className="text-sm text-muted">
+        <span className="font-medium">{label}</span>
+        <span className="text-xs text-muted">
           <span
             className={cn(
               "font-semibold",
@@ -60,7 +60,7 @@ function TargetLine({ name, plan }: { name: TargetName; plan: Plan }) {
         fraction={target > 0 ? actual / target : Number(actual > 0)}
         className={getBarColor()}
       />
-      <div className="mt-1.5 flex justify-between gap-3 text-sm text-muted">
+      <div className="mt-1.5 flex justify-between gap-3 text-xs text-muted">
         <span>
           <Amount paise={actual} /> of <Amount paise={target} />
         </span>

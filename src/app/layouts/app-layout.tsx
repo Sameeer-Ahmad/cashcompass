@@ -76,7 +76,7 @@ function Layout() {
           <button
             type="button"
             onClick={() => openNew()}
-            aria-label="Add transaction"
+            aria-label="Add Transaction"
             className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(5rem+env(safe-area-inset-bottom))] flex size-14 cursor-pointer items-center justify-center rounded-2xl bg-primary text-on-primary shadow-md md:hidden"
           >
             <Plus className="size-6" aria-hidden />

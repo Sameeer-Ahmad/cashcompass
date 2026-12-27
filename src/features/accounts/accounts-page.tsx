@@ -83,7 +83,7 @@ function AccountsPage() {
           if (group.length === 0) return null;
           return (
             <section key={String(isCard)}>
-              <h2 className="mb-3 text-lg font-semibold">
+              <h2 className="mb-3 text-sm font-semibold">
                 {isCard ? "Credit cards" : "Bank, cash and wallets"}
               </h2>
               <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
@@ -112,7 +112,7 @@ function AccountsPage() {
                 })}
               </ul>
               {isCard && group.length === active.length && (
-                <p className="mt-3 text-sm text-muted">
+                <p className="mt-3 text-xs text-muted">
                   Add the account you pay your card from, so you can record
                   paying it back.
                 </p>
@@ -123,8 +123,8 @@ function AccountsPage() {
         <WithoutAccount accounts={active} transactions={transactions} />
         {archived.length > 0 && (
           <Card>
-            <h2 className="text-lg font-semibold">Hidden</h2>
-            <p className="mb-2 text-sm text-muted">
+            <h2 className="text-sm font-semibold">Hidden</h2>
+            <p className="mb-2 text-xs text-muted">
               Not counted in your totals. Their transactions are still here.
             </p>
             <ul>
@@ -162,7 +162,7 @@ function AccountsPage() {
   return (
     <>
       <PageHeader
-        title="Bank & cash"
+        title="Bank & Cash"
         description="How much is in your bank, wallet and cash, and what you owe on cards."
         action={
           accounts.length > 0 && (
@@ -212,20 +212,20 @@ function Summary({
     <Card className="grid gap-x-12 gap-y-5 tabular-nums sm:grid-cols-2 sm:items-end">
       <div>
         <h2 className="text-muted">Your money after paying cards</h2>
-        <p className="mt-1 text-4xl font-bold tracking-tight wrap-anywhere proportional-nums">
+        <p className="mt-1 text-3xl font-bold tracking-tight wrap-anywhere proportional-nums">
           <Amount paise={net} />
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-4">
         <div>
-          <dt className="text-sm text-muted">You have</dt>
-          <dd className="text-lg font-semibold">
+          <dt className="text-xs text-muted">You have</dt>
+          <dd className="text-base font-semibold">
             <Amount paise={assets} />
           </dd>
         </div>
         <div>
-          <dt className="text-sm text-muted">You owe on cards</dt>
-          <dd className="text-lg font-semibold">
+          <dt className="text-xs text-muted">You owe on cards</dt>
+          <dd className="text-base font-semibold">
             <Amount paise={owed} />
           </dd>
         </div>
@@ -261,12 +261,12 @@ function AccountCard({
           <AccountBadge account={account} />
           <span className="min-w-0">
             <span className="block wrap-anywhere font-semibold">{name}</span>
-            <span className="block wrap-anywhere text-sm text-muted">
+            <span className="block wrap-anywhere text-xs text-muted">
               {description || accountTypes[type].label}
             </span>
           </span>
         </span>
-        <AccountBalance type={type} balance={balance} className="text-2xl" />
+        <AccountBalance type={type} balance={balance} className="text-xl" />
       </Link>
       <div className="absolute top-2 right-2 md:top-3 md:right-3">
         <Menu
@@ -317,7 +317,7 @@ function WithoutAccount({
           {formatCount(found.length, "transaction")}{" "}
           {found.length === 1 ? "needs" : "need"} an account
         </h2>
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted">
           Choose bank, card or cash for {found.length === 1 ? "it" : "each one"}
           , so the balances here are right.
         </p>

@@ -45,8 +45,8 @@ export function GoalCard({
     <Card className="grid content-start gap-4 tabular-nums">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 pt-1.5">
-          <h2 className="text-lg font-semibold wrap-anywhere">{goal.name}</h2>
-          <p className="text-sm text-muted">By {formatMonth(goal.endMonth)}</p>
+          <h2 className="text-sm font-semibold wrap-anywhere">{goal.name}</h2>
+          <p className="text-xs text-muted">By {formatMonth(goal.endMonth)}</p>
         </div>
         <Menu
           label={`More for ${goal.name}`}
@@ -60,7 +60,7 @@ export function GoalCard({
       <div className="grid gap-2">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3">
           <span>
-            <span className="text-2xl font-bold tracking-tight proportional-nums">
+            <span className="text-xl font-bold tracking-tight proportional-nums">
               <Amount paise={saved} />
             </span>{" "}
             <span className="text-muted">
@@ -74,7 +74,7 @@ export function GoalCard({
           className={state === "done" ? "bg-success" : "bg-brand"}
         />
         {remaining > 0 && (
-          <p className="text-sm text-muted">
+          <p className="text-xs text-muted">
             <Amount paise={remaining} /> to go
           </p>
         )}
@@ -157,8 +157,8 @@ function GoalAdvice({
     );
 
   return (
-    <div className="grid gap-1 text-sm text-muted">
-      <p className="text-base font-medium text-foreground">
+    <div className="grid gap-1 text-xs text-muted">
+      <p className="text-sm font-medium text-foreground">
         {leftThisMonth > 0 ? (
           <>
             Put in <Amount paise={leftThisMonth} />

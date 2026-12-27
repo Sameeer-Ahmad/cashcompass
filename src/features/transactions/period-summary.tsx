@@ -84,7 +84,7 @@ export function PeriodSummary({
         <Total label="Saved" paise={totals.saved} />
       </dl>
       {totals.refunded > 0 && (
-        <p className="-mt-2 text-sm text-muted tabular-nums">
+        <p className="-mt-2 text-xs text-muted tabular-nums">
           <Amount paise={totals.refunded} /> in refunds is already taken off
           what you spent.
         </p>
@@ -95,7 +95,7 @@ export function PeriodSummary({
         onPick={onPick}
       />
       {hasEarlySalary && (
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted">
           A salary paid at the end of a month is shown on the day it arrived.
         </p>
       )}
@@ -106,8 +106,8 @@ export function PeriodSummary({
 function Total({ label, paise }: { label: string; paise: number }) {
   return (
     <div className="flex-1 basis-1/4">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="font-bold tracking-tight whitespace-nowrap sm:text-lg lg:text-2xl xl:text-3xl">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="font-bold tracking-tight whitespace-nowrap sm:text-base lg:text-xl xl:text-2xl">
         <Amount paise={paise} />
       </dd>
     </div>
@@ -143,14 +143,14 @@ export function PeriodComparison({
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Compared with before</h2>
+      <h2 className="text-sm font-semibold">Compared with before</h2>
       {hasNothingBefore ? (
         <p className="mt-1 text-muted">
           There's nothing in {label} to compare with.
         </p>
       ) : (
         <>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-xs text-muted">
             {label}
             {comparedUntil &&
               `, counted up to ${formatShortDate(comparedUntil)} to be fair`}

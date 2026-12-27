@@ -34,7 +34,7 @@ export function MonthSwitcher() {
         type="button"
         popoverTarget={id}
         aria-label={`${formatMonth(month)}. Choose another month`}
-        className="min-h-11 min-w-18 cursor-pointer rounded-lg text-sm font-semibold transition-colors hover:text-link sm:min-w-38 sm:text-base"
+        className="min-h-11 min-w-18 cursor-pointer rounded-lg text-sm font-semibold transition-colors hover:text-link sm:min-w-38"
       >
         <span className="sm:hidden">
           {formatShortMonth(month)} {month.slice(0, 4)}

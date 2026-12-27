@@ -21,7 +21,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       className="mt-auto mb-0 max-h-[92dvh] w-full max-w-full flex-col rounded-t-2xl border border-border bg-card pb-[env(safe-area-inset-bottom)] text-foreground shadow-lg backdrop:bg-black/50 open:flex max-md:not-open:translate-y-full max-md:starting:open:translate-y-full md:m-auto md:max-h-[85dvh] md:max-w-lg md:rounded-2xl md:pb-0"
     >
       <header className="flex items-center justify-between border-b border-border py-2 pr-2 pl-4 md:pl-6">
-        <h2 id={titleId} className="text-lg font-semibold">
+        <h2 id={titleId} className="text-base font-semibold">
           {title}
         </h2>
         <button

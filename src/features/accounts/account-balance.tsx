@@ -23,7 +23,7 @@ export function AccountBalance({
 
   return (
     <span className="block min-w-0">
-      <span className="block text-sm text-muted">{getLabel()}</span>
+      <span className="block text-xs text-muted">{getLabel()}</span>
       <span
         className={cn(
           "block font-bold tracking-tight wrap-anywhere",

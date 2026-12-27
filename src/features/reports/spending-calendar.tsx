@@ -68,7 +68,7 @@ export function SpendingCalendar({
   return (
     <Card className="tabular-nums">
       <SectionTitle>{getTitle()}</SectionTitle>
-      <p className="-mt-3 mb-4 text-sm text-muted">
+      <p className="-mt-3 mb-4 text-xs text-muted">
         {averageDay ? (
           <>
             About <Amount paise={averageDay.weekend} /> on a weekend day and{" "}

@@ -99,7 +99,7 @@ export function CategoryPicker({
           if (group.length === 0) return null;
           return (
             <div key={type} className="grid w-full gap-1.5">
-              <p className="text-sm text-muted">{categoryTypes[type].label}</p>
+              <p className="text-xs text-muted">{categoryTypes[type].label}</p>
               {renderChoices(group)}
             </div>
           );

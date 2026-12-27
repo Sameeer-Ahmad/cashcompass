@@ -27,7 +27,7 @@ export function PayBillDialog({
     <Dialog title={`Mark ${billName} as paid`} onClose={onClose}>
       <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
         <h3 className="font-medium">Did you already add this payment?</h3>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-xs text-muted">
           Pick it here, so it isn't counted twice.
         </p>
         <ul className="mt-3 divide-y divide-border">
@@ -45,7 +45,7 @@ export function PayBillDialog({
                   <span className="block wrap-anywhere font-medium">
                     {payment.note || getTransactionTitle(payment, categories)}
                   </span>
-                  <span className="block text-sm text-muted">
+                  <span className="block text-xs text-muted">
                     {formatDate(payment.date)}
                   </span>
                 </span>

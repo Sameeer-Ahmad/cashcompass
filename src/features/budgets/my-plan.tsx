@@ -39,7 +39,7 @@ export function MyPlan({ plan, tips }: { plan?: Plan; tips: Tip[] }) {
   if (!plan)
     return (
       <Card className="py-10 text-center">
-        <h2 className="text-xl font-semibold">Your plan needs an income</h2>
+        <h2 className="text-base font-semibold">Your plan needs an income</h2>
         <p className="mx-auto mt-2 max-w-md text-muted">
           Add this month's salary, or save your usual monthly income in
           Settings. Then you'll see how much to spend and save.
@@ -67,7 +67,7 @@ export function MyPlan({ plan, tips }: { plan?: Plan; tips: Tip[] }) {
         >
           {plan.isCustom ? "Your targets" : "Suggested targets"}
         </SectionTitle>
-        <p className="mb-5 text-sm text-muted">
+        <p className="mb-5 text-xs text-muted">
           Based on <Amount paise={plan.income} />,{" "}
           {plan.isFromIncome ? "what you received" : "your usual income"}. This
           is a general guide, not financial advice.

@@ -26,7 +26,7 @@ export const navItems = [
     inTabBar: true,
     hasMonth: true,
   },
-  { to: "/accounts", label: "Bank & cash", icon: Landmark, inTabBar: false },
+  { to: "/accounts", label: "Bank & Cash", icon: Landmark, inTabBar: false },
   {
     to: "/budgets",
     label: "Budget",
@@ -34,17 +34,17 @@ export const navItems = [
     inTabBar: true,
     hasMonth: true,
   },
-  { to: "/goals", label: "Savings goals", icon: Target, inTabBar: false },
+  { to: "/goals", label: "Savings Goals", icon: Target, inTabBar: false },
   {
     to: "/bills",
-    label: "Monthly bills",
+    label: "Monthly Bills",
     icon: CalendarCheck,
     inTabBar: false,
     hasMonth: true,
   },
   {
     to: "/scheduled",
-    label: "Repeating transactions",
+    label: "Repeating Transactions",
     icon: CalendarSync,
     inTabBar: false,
   },
@@ -57,7 +57,7 @@ export const navItems = [
   },
   {
     to: "/guide",
-    label: "Money guide",
+    label: "Money Guide",
     icon: Compass,
     inTabBar: false,
     hasMonth: true,

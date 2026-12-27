@@ -13,13 +13,13 @@ function GuideLayout() {
   function getPage() {
     if (pathname.endsWith("/budget-planner"))
       return {
-        name: "Budget planner",
+        name: "Budget Planner",
         description: "Limits you can really keep, based on what you spend.",
         ...guide.budget,
       };
     if (pathname.endsWith("/savings-coach"))
       return {
-        name: "Savings coach",
+        name: "Savings Coach",
         description: "Small ways to save, and what they do for your goals.",
         ...guide.coach,
       };
@@ -34,7 +34,7 @@ function GuideLayout() {
   return (
     <>
       <PageHeader
-        title="Your money guide"
+        title="Your Money Guide"
         pageName={name}
         description={description}
         action={answer && <CheckAgain ai={ai} />}

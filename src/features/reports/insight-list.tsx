@@ -28,8 +28,8 @@ export function InsightList({ insights }: { insights: Insight[] }) {
         <li key={id} className="flex gap-3">
           <IconBadge icon={icons[id]} className="bg-primary/10 text-link" />
           <div className="min-w-0 wrap-anywhere">
-            <h3 className="font-semibold">{title}</h3>
-            <p className="text-sm text-muted">{text}</p>
+            <h3 className="font-medium">{title}</h3>
+            <p className="text-xs text-muted">{text}</p>
           </div>
         </li>
       ))}

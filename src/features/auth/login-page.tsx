@@ -2,6 +2,7 @@ import { signInWithEmailAndPassword } from "firebase/auth";
 import { useLocation } from "react-router";
 import { PageHeader } from "@/components/layout/page-header";
 import { TextLink } from "@/components/ui/text-link";
+import { AuthCard } from "@/features/auth/auth-card";
 import { AuthForm } from "@/features/auth/auth-form";
 import { GoogleSignIn } from "@/features/auth/google-sign-in";
 import { auth } from "@/lib/firebase";
@@ -15,22 +16,33 @@ function LoginPage() {
 
   return (
     <>
-      <PageHeader title="Log in" description="Log in to your account." />
-      <AuthForm
-        password="current"
-        submitLabel="Log in"
-        submittingLabel="Logging in…"
-        onSubmit={logIn}
-      />
-      <GoogleSignIn />
-      <div className="mt-4 flex flex-wrap justify-between gap-x-4">
-        <TextLink to="/signup" state={state}>
-          Create an account
-        </TextLink>
-        <TextLink to="/forgot-password" state={state}>
+      <AuthCard>
+        <PageHeader
+          title="Welcome back"
+          pageName="Log in"
+          description="Log in to see your money."
+        />
+        <GoogleSignIn />
+        <AuthForm
+          password="current"
+          submitLabel="Log in"
+          submittingLabel="Logging in…"
+          onSubmit={logIn}
+        />
+        <TextLink
+          to="/forgot-password"
+          state={state}
+          className="mt-2 -mb-2 flex justify-center"
+        >
           Forgot password?
         </TextLink>
-      </div>
+      </AuthCard>
+      <p className="mt-2 text-center text-sm text-muted">
+        Don't have an account?{" "}
+        <TextLink to="/signup" state={state} className="px-1">
+          Create an account
+        </TextLink>
+      </p>
     </>
   );
 }

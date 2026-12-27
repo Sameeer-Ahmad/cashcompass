@@ -139,7 +139,7 @@ function GoalsPage() {
   return (
     <>
       <PageHeader
-        title="Savings goals"
+        title="Savings Goals"
         description="Save a little every month for something you want, like a trip or a phone."
         action={
           goals.length > 0 && (

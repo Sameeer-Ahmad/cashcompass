@@ -37,7 +37,7 @@ function BudgetsPage() {
         action={
           <Segments
             label="View"
-            options={{ plan: "My plan", limits: "Limits" }}
+            options={{ plan: "My Plan", limits: "Limits" }}
             value={view}
             onChange={setView}
           />

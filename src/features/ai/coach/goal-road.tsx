@@ -63,7 +63,7 @@ export function GoalRoad({ paths }: { paths: GoalPath[] }) {
     <Card className="tabular-nums">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h2 aria-live="polite" className="text-lg font-semibold">
+          <h2 aria-live="polite" className="text-sm font-semibold">
             {getTitle()}
           </h2>
           <p className="mt-1 text-muted">
@@ -72,7 +72,7 @@ export function GoalRoad({ paths }: { paths: GoalPath[] }) {
               : "If you keep putting in what you did in the last months."}
           </p>
         </div>
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
           <li className="flex items-center gap-2">
             <span aria-hidden className="h-4 w-0.5 rounded bg-foreground" />
             When you want it
@@ -135,7 +135,7 @@ function Lane({
     <li className="grid items-center gap-x-6 gap-y-2 lg:grid-cols-[11.5rem_1fr]">
       <div className="min-w-0">
         <h3 className="wrap-anywhere font-semibold">{goal.name}</h3>
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted">
           <Amount paise={saved} /> saved so far, {Math.floor(fraction * 100)}%
         </p>
       </div>

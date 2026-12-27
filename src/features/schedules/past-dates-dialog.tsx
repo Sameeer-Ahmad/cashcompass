@@ -38,7 +38,7 @@ export function PastDatesDialog({ schedule, onClose }: PastDatesDialogProps) {
                   )}
                   <p className="flex-1">
                     <span className="font-medium">{formatDate(date)}</span>{" "}
-                    <span className="text-sm text-muted">
+                    <span className="text-xs text-muted">
                       {status === "done" ? "Added" : "Skipped"}
                     </span>
                   </p>

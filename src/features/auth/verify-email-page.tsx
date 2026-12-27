@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
+import { AuthCard } from "@/features/auth/auth-card";
 import { getAuthErrors } from "@/features/auth/auth-errors";
 import {
   getSecondsToWait,
@@ -84,12 +85,14 @@ function VerifyEmailPage() {
   }
 
   return (
-    <>
+    <AuthCard>
       <PageHeader
         title="Verify your email"
         description="Open the link we email you, then come back here. It may be in your spam folder."
       />
-      <p className="mt-4 font-semibold wrap-anywhere">{user.email}</p>
+      <p className="mt-4 text-center font-semibold wrap-anywhere">
+        {user.email}
+      </p>
       <div className="mt-6 grid gap-4">
         {message?.text && (
           <FormMessage tone={message.tone}>{message.text}</FormMessage>
@@ -108,7 +111,7 @@ function VerifyEmailPage() {
           Log out
         </Button>
       </div>
-    </>
+    </AuthCard>
   );
 }
 

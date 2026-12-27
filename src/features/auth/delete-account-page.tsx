@@ -8,6 +8,7 @@ import { FormMessage } from "@/components/ui/form-message";
 import { PasswordField } from "@/components/ui/password-field";
 import { TextField } from "@/components/ui/text-field";
 import { TextLink } from "@/components/ui/text-link";
+import { AuthCard } from "@/features/auth/auth-card";
 import { getAuthErrors } from "@/features/auth/auth-errors";
 import { confirmIdentity, deleteAccount } from "@/features/auth/delete-account";
 import { signInAuth } from "@/features/auth/sign-in";
@@ -46,13 +47,15 @@ function DeleteAccountPage() {
 
   if (progress === "deleted")
     return (
-      <>
+      <AuthCard>
         <PageHeader
           title="Your account is deleted"
           description="Your login and everything you added are gone. Thank you for trying CashCompass."
         />
-        <TextLink to="/signup">Create a new account</TextLink>
-      </>
+        <TextLink to="/signup" className="mt-2 flex justify-center">
+          Create a new account
+        </TextLink>
+      </AuthCard>
     );
 
   if (progress === "asking") {
@@ -106,7 +109,7 @@ function DeleteAccountPage() {
   }
 
   return (
-    <>
+    <AuthCard>
       <PageHeader
         title={
           isUnfinished ? "Finish deleting your account" : "Delete your account"
@@ -129,8 +132,8 @@ function DeleteAccountPage() {
           <strong className="font-semibold">{user?.email}</strong>
         </p>
         {!isUnfinished && (
-          <p className="text-sm text-muted">
-            Want to keep a copy? Download your data in Settings first.
+          <p className="text-xs text-muted">
+            Want to keep your transactions? Download them in Settings first.
           </p>
         )}
         <TextField
@@ -165,7 +168,7 @@ function DeleteAccountPage() {
           </TextLink>
         )}
       </form>
-    </>
+    </AuthCard>
   );
 }
 

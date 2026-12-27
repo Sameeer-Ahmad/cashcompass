@@ -29,8 +29,8 @@ export function ReminderLink({
         }
       />
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{title}</span>
-        <span className="block wrap-anywhere text-sm text-muted">{text}</span>
+        <span className="block font-medium">{title}</span>
+        <span className="block wrap-anywhere text-xs text-muted">{text}</span>
       </span>
       <ChevronRight className="size-5 text-muted" aria-hidden />
     </Link>

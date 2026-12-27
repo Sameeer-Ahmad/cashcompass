@@ -203,7 +203,7 @@ function TransactionsPage() {
 
         <TransactionFilters filters={filters} onChange={setFilters} />
         <div className="-my-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3">
-          <output className="text-sm text-muted">
+          <output className="text-xs text-muted">
             {isPicking && found.length > 0
               ? `Showing only the ${found.length} without an account`
               : formatCount(found.length, "transaction")}

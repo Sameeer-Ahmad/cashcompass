@@ -155,7 +155,7 @@ export function Limits({ spends, monthLimits, plan }: LimitsProps) {
         {limited.length > 0 ? (
           <div className="grid gap-2 tabular-nums">
             <p>
-              <span className="text-2xl font-bold tracking-tight proportional-nums">
+              <span className="text-xl font-bold tracking-tight proportional-nums">
                 <Amount paise={totalSpent} />
               </span>{" "}
               <span className="text-muted">
@@ -283,7 +283,7 @@ function LimitRow({
             />
             <span
               className={cn(
-                "mt-1 block text-sm text-muted",
+                "mt-1 block text-xs text-muted",
                 status === "over" && "font-semibold text-danger",
                 status === "near" && "font-semibold text-warning",
               )}

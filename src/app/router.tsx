@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter } from "react-router";
 import { AuthGuard } from "@/app/auth-guard";
 import { AuthLayout } from "@/app/layouts/auth-layout";
 import { LoadingPage } from "@/app/loading-page";
@@ -9,10 +9,10 @@ export const router = createBrowserRouter([
     ErrorBoundary: RouteErrorPage,
     HydrateFallback: LoadingPage,
     children: [
-      { path: "/", element: <Navigate to="/dashboard" replace /> },
       {
         element: <AuthGuard allow="signedOut" />,
         children: [
+          { path: "/", lazy: () => import("@/features/home/home-page") },
           {
             Component: AuthLayout,
             children: [

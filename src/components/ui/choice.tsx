@@ -37,13 +37,13 @@ export function ChoiceGroup({
         {label}
       </p>
       {error && (
-        <p id={`${id}-message`} className="mb-1.5 text-sm text-danger">
+        <p id={`${id}-message`} className="mb-1.5 text-xs text-danger">
           {error}
         </p>
       )}
       <div className={cn("flex flex-wrap gap-2", className)}>{children}</div>
       {hint && !error && (
-        <p id={`${id}-message`} className="mt-1.5 text-sm text-muted">
+        <p id={`${id}-message`} className="mt-1.5 text-xs text-muted">
           {hint}
         </p>
       )}
