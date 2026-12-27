@@ -50,7 +50,7 @@ function Layout() {
       </a>
       <Sidebar />
       <div className="min-w-0">
-        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-background px-4 md:px-8">
+        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-background/75 px-4 backdrop-blur-lg md:px-8">
           <Link
             to={`/dashboard${monthSearch}`}
             className="flex min-h-11 items-center rounded-lg md:hidden"
