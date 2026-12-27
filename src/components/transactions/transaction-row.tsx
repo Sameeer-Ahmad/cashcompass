@@ -1,4 +1,4 @@
-import { Ellipsis, Pencil, Trash2, Undo2 } from "lucide-react";
+import { Check, Ellipsis, Pencil, Trash2, Undo2 } from "lucide-react";
 import { TransactionBadge } from "@/components/transactions/transaction-badge";
 import { Amount } from "@/components/ui/amount";
 import { Menu } from "@/components/ui/menu";
@@ -22,17 +22,23 @@ type TransactionRowProps = {
   // For short lists. The full list has columns and shows the day itself.
   day?: string;
   accountId?: string;
+  // Shows a tick box, unless it's undefined.
+  isPicked?: boolean;
+  onPick?: (id: string) => void;
 };
 
 export function TransactionRow({
   transaction,
   day,
   accountId,
+  isPicked,
+  onPick,
 }: TransactionRowProps) {
   const { categories, paymentMethods, accounts } = useUserData();
   const { openEdit, openRefunds, confirmDelete } = useTransactionDialog();
   const title = getTransactionTitle(transaction, categories);
   const hasColumns = day === undefined;
+  const hasTickBox = isPicked !== undefined;
 
   let sign = getSign(transaction, categories);
 
@@ -74,13 +80,30 @@ export function TransactionRow({
     <li className="flex items-center">
       <button
         type="button"
-        onClick={() => openEdit(transaction)}
+        role={hasTickBox ? "checkbox" : undefined}
+        aria-checked={isPicked}
+        onClick={() =>
+          hasTickBox ? onPick?.(transaction.id) : openEdit(transaction)
+        }
         className={cn(
           "flex min-h-16 xl:min-h-14 min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-3 rounded-lg px-2 py-2 text-left hover:bg-foreground/5",
           hasColumns && columnsClass,
         )}
       >
         <span className="flex min-w-0 flex-1 basis-44 items-center gap-3">
+          {hasTickBox && (
+            <span
+              aria-hidden
+              className={cn(
+                "flex size-5 shrink-0 items-center justify-center rounded border-2",
+                isPicked
+                  ? "border-primary bg-primary text-on-primary"
+                  : "border-muted",
+              )}
+            >
+              {isPicked && <Check className="size-3.5" strokeWidth={3} />}
+            </span>
+          )}
           <TransactionBadge transaction={transaction} />
           <span className="min-w-0 wrap-anywhere">
             <span className="block font-medium">{title}</span>
@@ -124,31 +147,35 @@ export function TransactionRow({
           )}
         </span>
       </button>
-      <Menu
-        label={`More for ${title}`}
-        trigger={<Ellipsis className="size-5 text-muted" aria-hidden />}
-        items={[
-          {
-            label: "Edit",
-            icon: Pencil,
-            onSelect: () => openEdit(transaction),
-          },
-          ...(canRefund
-            ? [
-                {
-                  label: refunded > 0 ? "Refunds" : "Add refund",
-                  icon: Undo2,
-                  onSelect: () => openRefunds(transaction.id),
-                },
-              ]
-            : []),
-          {
-            label: "Delete",
-            icon: Trash2,
-            onSelect: () => confirmDelete(transaction),
-          },
-        ]}
-      />
+      {hasTickBox ? (
+        <span className="w-11 max-xl:hidden" />
+      ) : (
+        <Menu
+          label={`More for ${title}`}
+          trigger={<Ellipsis className="size-5 text-muted" aria-hidden />}
+          items={[
+            {
+              label: "Edit",
+              icon: Pencil,
+              onSelect: () => openEdit(transaction),
+            },
+            ...(canRefund
+              ? [
+                  {
+                    label: refunded > 0 ? "Refunds" : "Add refund",
+                    icon: Undo2,
+                    onSelect: () => openRefunds(transaction.id),
+                  },
+                ]
+              : []),
+            {
+              label: "Delete",
+              icon: Trash2,
+              onSelect: () => confirmDelete(transaction),
+            },
+          ]}
+        />
+      )}
     </li>
   );
 }
