@@ -207,9 +207,14 @@ export function getCoachPlan({
 
 export type CoachPlan = ReturnType<typeof getCoachPlan>;
 
+const maxMonthsAhead = 1200;
+
 function getReadyMonth(remaining: number, perMonth: number, thisMonth: string) {
   return perMonth > 0
-    ? addMonths(thisMonth, Math.ceil(remaining / perMonth))
+    ? addMonths(
+        thisMonth,
+        Math.min(maxMonthsAhead, Math.ceil(remaining / perMonth)),
+      )
     : undefined;
 }
 
