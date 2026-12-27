@@ -9,6 +9,7 @@ import {
   TransactionsError,
 } from "@/components/transactions/month-messages";
 import { TransactionColumns } from "@/components/transactions/transaction-row";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,8 +49,10 @@ import { groupByDay, type Transaction } from "@/lib/transactions";
 const daysAtFirst = 40;
 
 type StartState = {
-  accountId: string;
+  accountId?: string;
   dates: { from: string; to: string };
+  // Starts with the tick boxes to set an account.
+  isPicking?: boolean;
 } | null;
 
 function TransactionsPage() {
@@ -64,6 +67,8 @@ function TransactionsPage() {
     ...noFilters,
     accountId: start?.accountId ?? "",
   });
+  const [wantsToPick, setWantsToPick] = useState(start?.isPicking ?? false);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
   const [isSettingAccount, setIsSettingAccount] = useState(false);
   const [showsAllDays, setShowsAllDays] = useState(false);
 
@@ -97,9 +102,55 @@ function TransactionsPage() {
         </Card>
       );
 
-    const found = filterTransactions(transactions, filters, categories);
+    const canSetAccount = accounts.some(isActive);
+    const [firstDay] = accounts
+      .filter(isActive)
+      .map(({ openingDate }) => openingDate)
+      .toSorted();
+    // Older ones don't change a balance, so they only count when asked for.
+    const withoutAccount = filterTransactions(
+      transactions,
+      { ...noFilters, accountId: "none" },
+      categories,
+    ).filter(({ date }) => filters.accountId === "none" || date >= firstDay);
+    const isPicking = wantsToPick && canSetAccount && withoutAccount.length > 0;
+
+    const found = filterTransactions(
+      isPicking ? withoutAccount : transactions,
+      filters,
+      categories,
+    );
     const days = groupByDay(found);
     const shownDays = showsAllDays ? days : days.slice(0, daysAtFirst);
+    // Only what's still in the list, so a hidden one never changes.
+    const picked = found.filter(({ id }) => pickedIds.includes(id));
+    const isAllPicked = picked.length === found.length;
+
+    function pickAll() {
+      setPickedIds(isAllPicked ? [] : found.map(({ id }) => id));
+      setShowsAllDays(true);
+    }
+
+    function togglePicked(id: string) {
+      setPickedIds((ids) =>
+        ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id],
+      );
+    }
+
+    function startPicking() {
+      setFilters(
+        filters.accountId === "none"
+          ? { ...noFilters, accountId: "none" }
+          : noFilters,
+      );
+      setPickedIds([]);
+      setWantsToPick(true);
+    }
+
+    function stopPicking() {
+      setPickedIds([]);
+      setWantsToPick(false);
+    }
 
     function goTo(dateOrMonth: string) {
       const isPicked = ({ date, month }: Transaction) =>
@@ -107,7 +158,10 @@ function TransactionsPage() {
 
       // The bars show everything, so the day may be filtered out of the list.
       flushSync(() => {
-        if (!found.some(isPicked)) setFilters(noFilters);
+        if (!found.some(isPicked)) {
+          setFilters(noFilters);
+          setWantsToPick(false);
+        }
         setShowsAllDays(true);
       });
       const date = (found.find(isPicked) ?? transactions.find(isPicked))?.date;
@@ -148,22 +202,31 @@ function TransactionsPage() {
         </div>
 
         <TransactionFilters filters={filters} onChange={setFilters} />
-        <div className="-my-3 flex min-h-11 items-center justify-between gap-3">
+        <div className="-my-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3">
           <output className="text-sm text-muted">
-            {formatCount(found.length, "transaction")}
+            {isPicking && found.length > 0
+              ? `Showing only the ${found.length} without an account`
+              : formatCount(found.length, "transaction")}
           </output>
-          {found.length > 0 && (
-            <div className="flex items-center gap-5">
-              {filters.accountId === "none" && accounts.some(isActive) && (
-                <Button
-                  variant="link"
-                  onClick={() => setIsSettingAccount(true)}
-                  className="px-0"
-                >
-                  <Landmark className="size-4" aria-hidden />
-                  Set account
-                </Button>
-              )}
+          <div className="flex items-center gap-5">
+            {found.length > 0 && isPicking && (
+              <Button variant="link" onClick={pickAll} className="px-0">
+                {isAllPicked ? "Untick all" : "Select all"}
+              </Button>
+            )}
+            {isPicking && (
+              <Button variant="link" onClick={stopPicking} className="px-0">
+                Cancel
+              </Button>
+            )}
+            {!isPicking && canSetAccount && withoutAccount.length > 0 && (
+              <Button variant="link" onClick={startPicking} className="px-0">
+                <Landmark className="size-4" aria-hidden />
+                {withoutAccount.length}{" "}
+                {withoutAccount.length === 1 ? "needs" : "need"} an account
+              </Button>
+            )}
+            {!isPicking && found.length > 0 && (
               <Button
                 variant="link"
                 onClick={() => void exportTransactions(found)}
@@ -172,13 +235,16 @@ function TransactionsPage() {
                 <Download className="size-4" aria-hidden />
                 Download
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
         {isSettingAccount && (
           <SetAccountDialog
-            transactions={found}
-            onSave={(account) => setAccount(found, account)}
+            transactions={picked}
+            onSave={(account) => {
+              setAccount(picked, account);
+              if (picked.length === withoutAccount.length) stopPicking();
+            }}
             onClose={() => setIsSettingAccount(false)}
           />
         )}
@@ -191,23 +257,38 @@ function TransactionsPage() {
             </Button>
           </Card>
         ) : (
-          <Card className="grid grid-cols-1 px-2 py-2 md:px-4 md:py-3">
-            <TransactionColumns />
-            {shownDays.map(([date, transactions]) => (
-              <TransactionDay
-                key={date}
-                date={date}
-                today={today}
-                transactions={transactions}
-              />
-            ))}
-            {shownDays.length < days.length && (
-              <Button variant="link" onClick={() => setShowsAllDays(true)}>
-                Show{" "}
-                {formatCount(days.length - shownDays.length, "earlier day")}
-              </Button>
+          <div className="flex flex-col gap-4">
+            <Card className="grid grid-cols-1 px-2 py-2 md:px-4 md:py-3">
+              <TransactionColumns />
+              {shownDays.map(([date, transactions]) => (
+                <TransactionDay
+                  key={date}
+                  date={date}
+                  today={today}
+                  transactions={transactions}
+                  pickedIds={isPicking ? pickedIds : undefined}
+                  onPick={togglePicked}
+                />
+              ))}
+              {shownDays.length < days.length && (
+                <Button variant="link" onClick={() => setShowsAllDays(true)}>
+                  Show{" "}
+                  {formatCount(days.length - shownDays.length, "earlier day")}
+                </Button>
+              )}
+            </Card>
+            {isPicking && (
+              <ActionBar
+                label="Choose account"
+                disabled={picked.length === 0}
+                onAction={() => setIsSettingAccount(true)}
+              >
+                {picked.length === 0
+                  ? "Nothing ticked"
+                  : `${picked.length} ticked`}
+              </ActionBar>
             )}
-          </Card>
+          </div>
         )}
       </>
     );

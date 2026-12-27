@@ -9,15 +9,15 @@ import { getTryAgainText } from "@/lib/text";
 
 const problems: Record<AiProblem, { title: string; text?: string }> = {
   limit: {
-    title: "The free AI limit is used up for now",
+    title: "The free limit is used up for now",
     text: "Try again in a few minutes. If it still doesn't work, try tomorrow.",
   },
   dailyLimit: {
-    title: `You've used your ${maxRequestsPerDay} AI requests for today`,
+    title: `You've used your money guide ${maxRequestsPerDay} times today`,
     text: "You can ask again within 24 hours.",
   },
   sharedLimit: {
-    title: "AI is used up for today",
+    title: "The money guide is used up for today",
     text: "Everyone who uses CashCompass shares one daily limit. It starts again within 24 hours.",
   },
   offline: { title: "You're offline" },
@@ -26,16 +26,16 @@ const problems: Record<AiProblem, { title: string; text?: string }> = {
     text: "Log out and log in again, then try once more.",
   },
   notSetUp: {
-    title: "AI isn't set up yet",
+    title: "The money guide isn't set up yet",
     text: "A key is missing on the server.",
   },
   badAnswer: {
     title: "That answer didn't match your numbers",
     text: "So we didn't show it. Please try again.",
   },
-  badRequest: { title: "We couldn't ask Gemini" },
+  badRequest: { title: "We couldn't prepare your money guide" },
   unavailable: {
-    title: "Gemini didn't answer",
+    title: "Your money guide didn't answer",
     text: "It's often just busy. Try again in a minute.",
   },
 };
@@ -108,7 +108,9 @@ export function AiPanel({
           ))}
         </div>
         <output>
-          <span className="block font-semibold">Asking Gemini</span>
+          <span className="block font-semibold">
+            Preparing your money guide
+          </span>
           <span className="mt-1 block text-sm text-muted">
             This usually takes a few seconds. You can look around meanwhile.
           </span>
@@ -143,11 +145,10 @@ export function AiPanel({
             : description}
         </p>
         <p className="mt-2 text-sm text-muted">
-          When you ask, rounded amounts go to Google Gemini: what you earn, save
-          and spend in each category, and your bills, subscriptions and goals.
-          Never your name, your email, or any names, notes or account details
-          you typed. Google may use the amounts to improve its products, and its
-          reviewers may read them.
+          To write this, we send rounded amounts to Google's AI: what you earn,
+          spend and save, and your bills and goals. Never your name, email,
+          notes or account details. Google may use the amounts to improve its
+          products, and its reviewers may read them.
         </p>
       </div>
       <Button onClick={ask} className="max-sm:w-full">

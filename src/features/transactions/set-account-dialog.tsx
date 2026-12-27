@@ -29,10 +29,23 @@ export function SetAccountDialog({
   const choices = accounts.filter(
     (account) => isActive(account) && !(hasIncome && account.type === "card"),
   );
+  const hidesCards = choices.length < accounts.filter(isActive).length;
   const account = choices.find(({ id }) => id === accountId);
   const earlierCount = account
     ? transactions.filter(({ date }) => date < account.openingDate).length
     : 0;
+
+  function getHint() {
+    if (!account && hidesCards)
+      return "Credit cards aren't shown, because some of this is money you received.";
+    if (!account)
+      return transactions.length === 1
+        ? "It will get the account you pick."
+        : `All ${transactions.length} will get the account you pick.`;
+    return earlierCount > 0
+      ? `${earlierCount} of them are from before ${formatDate(account.openingDate)}, so they're already counted in the starting balance and won't change it.`
+      : `The balance of ${account.name} changes with them.`;
+  }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,7 +56,7 @@ export function SetAccountDialog({
   }
 
   return (
-    <Dialog title="Set the account" onClose={onClose}>
+    <Dialog title="Choose account" onClose={onClose}>
       <DialogForm
         ref={formRef}
         onSubmit={handleSubmit}
@@ -62,12 +75,7 @@ export function SetAccountDialog({
           error={errors.account}
           onChange={setAccountId}
         />
-        <output className="text-sm text-muted">
-          {account &&
-            (earlierCount > 0
-              ? `${earlierCount} of them are from before ${formatDate(account.openingDate)}, so they're already counted in the starting balance and won't change it.`
-              : `The balance of ${account.name} changes with them.`)}
-        </output>
+        <output className="text-sm text-muted">{getHint()}</output>
       </DialogForm>
     </Dialog>
   );

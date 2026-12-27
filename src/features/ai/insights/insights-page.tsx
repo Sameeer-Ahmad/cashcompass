@@ -90,8 +90,8 @@ function Story({ story, month, ai, answer }: StoryProps) {
       ) : (
         <AiPanel
           ai={ai}
-          title={`Let AI explain ${formatMonth(month)}`}
-          description="It tells you why your spending changed, what is going well, and what to do next."
+          title={`See what changed in ${formatMonth(month)}`}
+          description="Find out why your spending changed, what is going well, and what to do next."
           buttonLabel="Explain my month"
           missing={story.missing}
         />

@@ -33,7 +33,7 @@ import {
   type Account,
   type AccountDetails,
 } from "@/lib/accounts";
-import { formatDate, getToday } from "@/lib/dates";
+import { getToday } from "@/lib/dates";
 import { formatCount } from "@/lib/text";
 import { getToAccountId, type Transaction } from "@/lib/transactions";
 
@@ -209,28 +209,28 @@ function Summary({
   net: number;
 }) {
   return (
-    <section className="grid animate-rise gap-6 rounded-2xl bg-linear-to-br from-hero to-hero-end p-4 text-hero-foreground shadow-xs md:p-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12">
-      <div className="min-w-0">
-        <h2 className="text-hero-muted">Your money after paying cards</h2>
-        <p className="mt-1 text-4xl font-bold tracking-tight wrap-anywhere md:text-5xl">
+    <Card className="grid gap-x-12 gap-y-5 tabular-nums sm:grid-cols-2 sm:items-end">
+      <div>
+        <h2 className="text-muted">Your money after paying cards</h2>
+        <p className="mt-1 text-4xl font-bold tracking-tight wrap-anywhere proportional-nums">
           <Amount paise={net} />
         </p>
       </div>
-      <dl className="grid grid-cols-2 gap-6 md:gap-10">
-        <div className="min-w-0">
-          <dt className="text-sm text-hero-muted">You have</dt>
-          <dd className="text-lg font-semibold wrap-anywhere md:text-xl">
+      <dl className="grid grid-cols-2 gap-4">
+        <div>
+          <dt className="text-sm text-muted">You have</dt>
+          <dd className="text-lg font-semibold">
             <Amount paise={assets} />
           </dd>
         </div>
-        <div className="min-w-0">
-          <dt className="text-sm text-hero-muted">You owe on cards</dt>
-          <dd className="text-lg font-semibold wrap-anywhere md:text-xl">
+        <div>
+          <dt className="text-sm text-muted">You owe on cards</dt>
+          <dd className="text-lg font-semibold">
             <Amount paise={owed} />
           </dd>
         </div>
       </dl>
-    </section>
+    </Card>
   );
 }
 
@@ -314,19 +314,20 @@ function WithoutAccount({
     <Card className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <h2 className="font-semibold">
-          {formatCount(found.length, "transaction")} without an account
+          {formatCount(found.length, "transaction")}{" "}
+          {found.length === 1 ? "needs" : "need"} an account
         </h2>
         <p className="text-sm text-muted">
-          They're from {formatDate(from)} or later, and don't change any balance
-          yet.
+          Choose bank, card or cash for {found.length === 1 ? "it" : "each one"}
+          , so the balances here are right.
         </p>
       </div>
       <Link
         to="/transactions"
-        state={{ accountId: "none", dates: { from, to } }}
+        state={{ dates: { from, to }, isPicking: true }}
         className="inline-flex min-h-11 items-center rounded-lg bg-primary/10 px-4 text-sm font-semibold text-link transition hover:bg-primary/15"
       >
-        Set their account
+        Choose account
       </Link>
     </Card>
   );

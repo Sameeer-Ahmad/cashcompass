@@ -1,6 +1,7 @@
 import { CircleCheck } from "lucide-react";
 import { useState } from "react";
 import { CategoryBadge } from "@/components/category-icon";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,7 +18,6 @@ import {
 import { LimitCard } from "@/features/ai/budget/limit-card";
 import { SalaryBar } from "@/features/ai/budget/salary-bar";
 import { formatMonthNames } from "@/features/ai/past-months";
-import { ReviewBar } from "@/features/ai/review-bar";
 import type { AiState } from "@/features/ai/use-ai-result";
 import { saveMonthLimits } from "@/features/budgets/limit-data";
 import { useUser } from "@/hooks/use-auth";
@@ -164,16 +164,17 @@ export function SuggestedLimits({
       />
 
       {items.length > 0 && (
-        <ReviewBar
+        <ActionBar
+          label="Review"
           disabled={picked.length === 0}
-          onReview={() => setIsReviewing(true)}
+          onAction={() => setIsReviewing(true)}
         >
           {picked.length === 0 ? (
             "No changes picked"
           ) : (
             <Difference paise={difference} />
           )}
-        </ReviewBar>
+        </ActionBar>
       )}
 
       {isReviewing && (

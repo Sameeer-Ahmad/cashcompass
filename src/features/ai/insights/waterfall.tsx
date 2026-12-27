@@ -175,23 +175,23 @@ function StepDetails({ step }: { step: Step }) {
   const { name, now, before, difference, payments } = step;
   const most = Math.max(now, before, 1);
   const rows = [
-    { label: "Before", paise: before, className: "bg-hero-foreground/40" },
-    { label: "Now", paise: now, className: "bg-hero-accent" },
+    { label: "Before", paise: before, className: "bg-border-strong" },
+    { label: "Now", paise: now, className: "bg-brand" },
   ];
 
   return (
     <div
       aria-live="polite"
-      className="mt-5 grid items-center gap-x-8 gap-y-4 rounded-2xl bg-hero p-5 text-hero-foreground @2xl:grid-cols-[1fr_1.4fr]"
+      className="mt-5 grid items-center gap-x-8 gap-y-4 rounded-2xl bg-foreground/5 p-5 @2xl:grid-cols-[1fr_1.4fr]"
     >
       <div className="min-w-0">
-        <p className="wrap-anywhere text-hero-muted">{name}</p>
+        <p className="wrap-anywhere text-muted">{name}</p>
         <p className="text-2xl font-bold tracking-tight">
           <Amount paise={Math.abs(difference)} />{" "}
           {difference < 0 ? "less" : "more"}
         </p>
         {before > 0 && now > 0 && (
-          <p className="text-sm text-hero-muted">{formatChange(now, before)}</p>
+          <p className="text-sm text-muted">{formatChange(now, before)}</p>
         )}
         {payments && (
           <p className="mt-2 text-sm">
@@ -202,7 +202,7 @@ function StepDetails({ step }: { step: Step }) {
       <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-sm">
         {rows.map(({ label, paise, className }) => (
           <div key={label} className="col-span-3 grid grid-cols-subgrid">
-            <dt className="text-hero-muted">{label}</dt>
+            <dt className="text-muted">{label}</dt>
             <dd aria-hidden className="self-center">
               <span
                 className={cn(

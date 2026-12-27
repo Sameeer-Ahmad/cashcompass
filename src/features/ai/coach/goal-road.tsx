@@ -1,6 +1,8 @@
 import { Flag } from "lucide-react";
 import { useState } from "react";
 import { Amount } from "@/components/ui/amount";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type { GoalPath } from "@/features/ai/coach/coach-plan";
 import { useMonth } from "@/hooks/use-month";
 import { cn } from "@/lib/cn";
@@ -58,28 +60,25 @@ export function GoalRoad({ paths }: { paths: GoalPath[] }) {
   }
 
   return (
-    <section className="animate-rise rounded-2xl bg-linear-to-br from-hero to-hero-end p-4 text-hero-foreground tabular-nums shadow-xs md:p-8">
+    <Card className="tabular-nums">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h2 aria-live="polite" className="text-xl font-semibold">
+          <h2 aria-live="polite" className="text-lg font-semibold">
             {getTitle()}
           </h2>
-          <p className="mt-1 text-hero-muted">
+          <p className="mt-1 text-muted">
             {hasExtra
               ? "If you save the extra money below every month."
               : "If you keep putting in what you did in the last months."}
           </p>
         </div>
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-hero-muted">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
           <li className="flex items-center gap-2">
-            <span
-              aria-hidden
-              className="h-4 w-0.5 rounded bg-hero-foreground"
-            />
+            <span aria-hidden className="h-4 w-0.5 rounded bg-foreground" />
             When you want it
           </li>
           <li className="flex items-center gap-2">
-            <span aria-hidden className="size-3 rounded-full bg-hero-accent" />
+            <span aria-hidden className="size-3 rounded-full bg-brand" />
             When it's ready
           </li>
         </ul>
@@ -92,7 +91,7 @@ export function GoalRoad({ paths }: { paths: GoalPath[] }) {
       </ul>
       <div
         aria-hidden
-        className="mx-4 mt-3 grid grid-cols-4 text-xs text-hero-muted lg:ml-56"
+        className="mx-4 mt-3 grid grid-cols-4 text-xs text-muted lg:ml-56"
       >
         {ticks.map((month, index) => (
           <span key={month}>
@@ -103,16 +102,16 @@ export function GoalRoad({ paths }: { paths: GoalPath[] }) {
         ))}
       </div>
       {paths.length > shortListLength && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           aria-expanded={isAllShown}
           onClick={() => setIsAllShown(!isAllShown)}
-          className="mt-4 min-h-11 cursor-pointer rounded-lg bg-hero-foreground/15 px-4 text-sm font-semibold hover:bg-hero-foreground/25"
+          className="mt-4"
         >
           {isAllShown ? "Show fewer goals" : `Show all ${paths.length} goals`}
-        </button>
+        </Button>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -136,31 +135,31 @@ function Lane({
     <li className="grid items-center gap-x-6 gap-y-2 lg:grid-cols-[11.5rem_1fr]">
       <div className="min-w-0">
         <h3 className="wrap-anywhere font-semibold">{goal.name}</h3>
-        <p className="text-sm text-hero-muted">
+        <p className="text-sm text-muted">
           <Amount paise={saved} /> saved so far, {Math.floor(fraction * 100)}%
         </p>
       </div>
       <div className="min-w-0">
         <div aria-hidden className="relative mx-4 h-11">
-          <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-hero-foreground/15" />
+          <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-border" />
           {readyMonth && (
             <span
               className={cn(
                 "absolute top-1/2 left-0 h-1.5 -translate-y-1/2 rounded-full transition-[width] duration-500",
-                isLate ? "bg-gold" : "bg-hero-accent",
+                isLate ? "bg-warning" : "bg-brand",
               )}
               style={{ width: getLeft(readyMonth) }}
             />
           )}
           <span
-            className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded bg-hero-foreground"
+            className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded bg-foreground"
             style={{ left: getLeft(goal.endMonth) }}
           />
           {readyMonth && (
             <span
               className={cn(
-                "absolute top-1/2 flex size-9 -translate-1/2 items-center justify-center rounded-full text-hero transition-[left] duration-500",
-                isLate ? "bg-gold" : "bg-hero-accent",
+                "absolute top-1/2 flex size-9 -translate-1/2 items-center justify-center rounded-full text-on-primary transition-[left] duration-500",
+                isLate ? "bg-warning" : "bg-brand",
               )}
               style={{ left: getLeft(readyMonth) }}
             >
@@ -170,7 +169,7 @@ function Lane({
         </div>
         <p className="text-sm">
           <span className="font-semibold">{getReadyText()}</span>
-          <span className="text-hero-muted">
+          <span className="text-muted">
             {" "}
             · Wanted by {formatMonth(goal.endMonth)}
             {extra > 0 && (

@@ -38,7 +38,7 @@ function Tile({ to, name, shortName = name, chart, children }: TileProps) {
       <NavLink
         to={to + monthSearch}
         end
-        className="flex min-h-20 min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-xs transition-colors hover:border-border-strong aria-[current=page]:border-transparent aria-[current=page]:bg-hero aria-[current=page]:text-hero-foreground @3xs:px-5 md:min-h-24"
+        className="flex min-h-20 min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-xs transition-colors hover:border-border-strong aria-[current=page]:border-primary aria-[current=page]:ring-1 aria-[current=page]:ring-primary @3xs:px-5 md:min-h-24"
       >
         <span className="min-w-0">
           <span className="block text-sm font-semibold">

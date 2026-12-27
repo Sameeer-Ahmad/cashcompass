@@ -12,6 +12,9 @@ type DayProps = {
   transactions: Transaction[];
   // On an account's own page, what goes in and out of that account.
   accountId?: string;
+  // With tick boxes, to choose some of them.
+  pickedIds?: string[];
+  onPick?: (id: string) => void;
 };
 
 export function TransactionDay({
@@ -19,6 +22,8 @@ export function TransactionDay({
   today,
   transactions,
   accountId,
+  pickedIds,
+  onPick,
 }: DayProps) {
   const { categories } = useUserData();
 
@@ -73,6 +78,8 @@ export function TransactionDay({
             key={transaction.id}
             transaction={transaction}
             accountId={accountId}
+            isPicked={pickedIds?.includes(transaction.id)}
+            onPick={onPick}
           />
         ))}
       </ul>

@@ -63,7 +63,7 @@ function SavingsCoachPage() {
       <AiPanel
         ai={ai}
         title="Find ways to reach your goals sooner"
-        description="AI looks at what you usually spend and picks a few small changes you could keep. You choose which ones to do."
+        description="We look at what you usually spend and pick a few small changes you could keep. You choose which ones to do."
         buttonLabel="Find savings"
         missing={plan.missing}
       />

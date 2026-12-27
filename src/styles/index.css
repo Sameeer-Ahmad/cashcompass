@@ -7,14 +7,16 @@
   --radius-lg: 0.625rem;
 
   --color-*: initial;
-  --color-background: light-dark(#f5f6f8, #111213);
-  --color-card: light-dark(#ffffff, #1b1e21);
-  --color-border: light-dark(#e3e6e5, #2a2e31);
-  --color-border-strong: light-dark(#c5cbc9, #50585b);
+  --color-background: light-dark(#f6f8f7, #0b0e0e);
+  --color-glow: light-dark(#0f8a681f, #3ddba733);
+  --color-glow-soft: light-dark(#0f8a6814, #2fc29a24);
+  --color-card: light-dark(#ffffff, #171b1b);
+  --color-border: light-dark(#e0e6e4, #2a3130);
+  --color-border-strong: light-dark(#c0c8c5, #545e5b);
   --color-foreground: light-dark(#111917, #f3f5f4);
-  --color-muted: light-dark(#5b6663, #b4bcb9);
+  --color-muted: light-dark(#54605c, #b4bcb9);
   --color-primary: light-dark(#0f7f61, #3ddba7);
-  --color-on-primary: light-dark(#ffffff, #111213);
+  --color-on-primary: light-dark(#ffffff, #0b0e0e);
   --color-brand: light-dark(#0f8a68, #3ddba7);
   --color-link: light-dark(#0a7055, #3ddba7);
   --color-success: light-dark(#0b7a5b, #3ddba7);
@@ -94,6 +96,29 @@
 
   body {
     @apply bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(
+        min(48rem, 90vw) 34rem at 0% 0%,
+        var(--color-glow),
+        transparent
+      ),
+      radial-gradient(
+        min(46rem, 60vw) 34rem at 100% 0%,
+        var(--color-glow-soft),
+        transparent
+      ),
+      radial-gradient(
+        56rem 26rem at 75% 110%,
+        var(--color-glow-soft),
+        transparent
+      );
   }
 
   /* Popups fade both ways. The browser removes them once they have faded out. */

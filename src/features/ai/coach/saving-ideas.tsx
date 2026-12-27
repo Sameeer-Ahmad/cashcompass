@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { CancelButton, Dialog, DialogForm } from "@/components/ui/dialog";
@@ -13,7 +14,6 @@ import {
 import { GoalRoad } from "@/features/ai/coach/goal-road";
 import { IdeaCard } from "@/features/ai/coach/idea-card";
 import { formatMonthNames } from "@/features/ai/past-months";
-import { ReviewBar } from "@/features/ai/review-bar";
 import type { AiState } from "@/features/ai/use-ai-result";
 import { saveUsualLimits } from "@/features/budgets/limit-data";
 import { useUser } from "@/hooks/use-auth";
@@ -120,9 +120,10 @@ export function SavingIdeas({ ai, result, plan }: SavingIdeasProps) {
         ai={ai}
         basedOn={`your goals and your spending in ${formatMonthNames(plan.pastMonths)}`}
       />
-      <ReviewBar
+      <ActionBar
+        label="Review"
         disabled={picked.length === 0}
-        onReview={() => setIsReviewing(true)}
+        onAction={() => setIsReviewing(true)}
       >
         {picked.length === 0 ? (
           "Nothing picked"
@@ -135,7 +136,7 @@ export function SavingIdeas({ ai, result, plan }: SavingIdeasProps) {
             a month
           </>
         )}
-      </ReviewBar>
+      </ActionBar>
       {isReviewing && (
         <ReviewDialog
           monthly={monthly}

@@ -113,7 +113,7 @@ export function useAiResult<Feature extends AiFeature>(
           result,
           createdAt: serverTimestamp(),
         }),
-        "We couldn't keep the AI answer",
+        "We couldn't save your money guide",
       );
       setRequest(requestId);
     } catch (error) {
