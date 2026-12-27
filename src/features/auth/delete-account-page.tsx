@@ -124,6 +124,10 @@ function DeleteAccountPage() {
         className="mt-6 grid gap-4"
       >
         {errors.form && <FormMessage>{errors.form}</FormMessage>}
+        <p className="wrap-anywhere">
+          You're deleting{" "}
+          <strong className="font-semibold">{user?.email}</strong>
+        </p>
         {!isUnfinished && (
           <p className="text-sm text-muted">
             Want to keep a copy? Download your data in Settings first.
