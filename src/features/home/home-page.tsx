@@ -15,21 +15,23 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, ScrollRestoration } from "react-router";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Card } from "@/components/ui/card";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { TextLink } from "@/components/ui/text-link";
 import { AppPicture } from "@/features/home/app-picture";
+import { useRiseOnScroll } from "@/features/home/use-rise-on-scroll";
 import { useFocusOnNavigation } from "@/hooks/use-focus-on-navigation";
 import { maxRequestsPerDay } from "@/lib/ai";
+import { cn } from "@/lib/cn";
 
 const pageLinks = [
-  { href: "#features", label: "Features" },
-  { href: "#guide", label: "Money Guide" },
-  { href: "#start", label: "How to Start" },
-  { href: "#questions", label: "Questions" },
+  { to: "#features", label: "Features" },
+  { to: "#guide", label: "Money Guide" },
+  { to: "#start", label: "How to Start" },
+  { to: "#questions", label: "Questions" },
 ];
 
 const guideParts = [
@@ -103,12 +105,12 @@ const promises = [
   {
     icon: Compass,
     title: "The money guide waits for you",
-    text: "It only starts when you ask. Then we send rounded amounts to Google, never your name, email or notes.",
+    text: "It only starts when you ask. Then we send amounts to Google, never your name, email or notes.",
   },
   {
     icon: Download,
     title: "Take it with you, or delete it",
-    text: "Download everything, or delete your account and all of its data.",
+    text: "Download all your transactions, or delete your account and all of its data.",
   },
 ];
 
@@ -149,8 +151,12 @@ const questions = [
   },
 ];
 
+const lift =
+  "transition-[translate,border-color] duration-300 hover:-translate-y-1 hover:border-primary/40";
+
 function HomePage() {
   const mainRef = useFocusOnNavigation();
+  useRiseOnScroll(mainRef);
 
   useEffect(() => {
     document.title = "CashCompass · Know where your money goes";
@@ -165,14 +171,14 @@ function HomePage() {
             aria-label="On this page"
             className="flex gap-5 max-md:hidden lg:gap-8"
           >
-            {pageLinks.map(({ href, label }) => (
-              <a
-                key={href}
-                href={href}
+            {pageLinks.map(({ to, label }) => (
+              <Link
+                key={to}
+                to={to}
                 className="inline-flex min-h-11 items-center font-medium text-muted hover:text-foreground"
               >
                 {label}
-              </a>
+              </Link>
             ))}
           </nav>
           <div className="flex items-center gap-2">
@@ -207,7 +213,7 @@ function HomePage() {
             </div>
             <NameMeaning />
           </div>
-          <div className="mt-12 animate-rise [animation-delay:0.1s]">
+          <div className="mt-12 animate-rise [animation-delay:0.2s]">
             <AppPicture
               name="dashboard"
               width={2176}
@@ -289,7 +295,10 @@ function HomePage() {
               ({ icon, name, text, question, answer, reason }) => (
                 <li
                   key={name}
-                  className="flex flex-col rounded-2xl border border-border bg-card p-5 md:p-6"
+                  className={cn(
+                    "group flex rise-on-scroll flex-col rounded-2xl border border-border bg-card p-5 md:p-6",
+                    lift,
+                  )}
                 >
                   <div className="flex items-center gap-3">
                     <IconBadge
@@ -303,7 +312,10 @@ function HomePage() {
                     For example, you want to know
                   </p>
                   <p className="mt-1 text-base font-medium">{question}</p>
-                  <ArrowDown className="my-4 size-5 text-link" aria-hidden />
+                  <ArrowDown
+                    className="my-4 size-5 text-link transition duration-300 group-hover:translate-y-1"
+                    aria-hidden
+                  />
                   <div className="grow rounded-xl bg-primary/10 p-4">
                     <p className="text-xs text-muted">Your guide answers</p>
                     <p className="mt-1 text-lg font-semibold text-link">
@@ -323,9 +335,9 @@ function HomePage() {
         <Section id="start" title="How to start">
           <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {steps.map(({ title, text }, index) => (
-              <li key={title}>
-                <Card className="h-full">
-                  <span className="grid size-8 place-items-center rounded-full bg-primary/15 font-semibold text-link">
+              <li key={title} className="rise-on-scroll">
+                <Card className={cn("group h-full", lift)}>
+                  <span className="grid size-8 place-items-center rounded-full bg-primary/15 font-semibold text-link transition duration-300 group-hover:bg-primary group-hover:text-on-primary">
                     {index + 1}
                   </span>
                   <h3 className="mt-4 text-base font-semibold">{title}</h3>
@@ -339,7 +351,7 @@ function HomePage() {
         <Section title="Your data stays yours">
           <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
             {promises.map(({ icon, title, text }) => (
-              <li key={title}>
+              <li key={title} className="rise-on-scroll">
                 <IconBadge icon={icon} className="bg-primary/15 text-link" />
                 <h3 className="mt-4 text-base font-semibold">{title}</h3>
                 <p className="mt-1 text-muted">{text}</p>
@@ -353,12 +365,12 @@ function HomePage() {
             {questions.map(({ question, answer }) => (
               <details
                 key={question}
-                className="group rounded-xl border border-border bg-card open:border-primary/40 hover:border-primary/40"
+                className="smooth-details group rise-on-scroll rounded-xl border border-border bg-card transition-colors open:border-primary/40 hover:border-primary/40"
               >
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
                   {question}
                   <ChevronDown
-                    className="size-5 shrink-0 text-link group-open:rotate-180"
+                    className="size-5 shrink-0 text-link transition duration-300 group-open:rotate-180"
                     aria-hidden
                   />
                 </summary>
@@ -369,7 +381,7 @@ function HomePage() {
         </Section>
 
         <Section title="What is CashCompass?">
-          <p className="mx-auto max-w-2xl text-center text-base text-pretty text-muted">
+          <p className="mx-auto max-w-2xl rise-on-scroll text-center text-base text-pretty text-muted">
             CashCompass is a free app for keeping track of your own money. You
             add what you earn, spend and save. It shows what's left for the
             month, which bills are due, and how close you are to your savings
@@ -377,15 +389,15 @@ function HomePage() {
           </p>
         </Section>
       </main>
+      <ScrollRestoration />
     </div>
   );
 }
 
 function NameMeaning() {
   return (
-    <Card className="w-full border-transparent bg-linear-to-br from-hero to-hero-end p-6 text-hero-foreground shadow-2xl max-lg:mx-auto max-lg:max-w-lg md:p-8">
-      <h2 className="text-hero-muted">The name is two words</h2>
-      <dl className="mt-4 grid grid-cols-2 divide-x divide-hero-foreground/20">
+    <Card className="w-full [animation-delay:0.1s] border-transparent bg-linear-to-br from-hero to-hero-end p-6 text-hero-foreground shadow-2xl max-lg:mx-auto max-lg:max-w-lg md:p-8">
+      <dl className="grid grid-cols-2 divide-x divide-hero-foreground/20">
         <div className="pr-4">
           <dt className="text-2xl font-bold tracking-tight md:text-3xl">
             Cash
@@ -393,7 +405,7 @@ function NameMeaning() {
           <dd className="mt-1 text-hero-muted">is your money.</dd>
         </div>
         <div className="pl-4 md:pl-6">
-          <dt className="text-2xl font-bold tracking-tight text-hero-accent md:text-3xl">
+          <dt className="text-2xl font-bold tracking-tight md:text-3xl">
             Compass
           </dt>
           <dd className="mt-1 text-balance text-hero-muted">
@@ -423,7 +435,7 @@ function Section({ id, title, text, children }: SectionProps) {
       className="scroll-mt-16 border-t border-border odd:bg-[radial-gradient(48rem_20rem_at_50%_0%,var(--color-glow-soft),transparent)] py-16 md:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 md:px-8">
-        <div className="mb-10 text-center text-balance md:mb-12">
+        <div className="mb-10 rise-on-scroll text-center text-balance md:mb-12">
           <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
             {title}
           </h2>
@@ -446,7 +458,12 @@ type FeatureProps = {
 
 function Feature({ icon, title, text, children }: FeatureProps) {
   return (
-    <article className="rounded-2xl border border-border bg-primary/5 p-4 lg:p-8">
+    <article
+      className={cn(
+        "rise-on-scroll rounded-2xl border border-border bg-primary/5 p-4 lg:p-8",
+        lift,
+      )}
+    >
       <div className="mx-auto max-w-102">
         <div className="flex items-center gap-3">
           <IconBadge icon={icon} className="bg-primary/15 text-link" />

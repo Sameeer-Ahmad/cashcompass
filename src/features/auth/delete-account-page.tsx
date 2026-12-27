@@ -133,7 +133,7 @@ function DeleteAccountPage() {
         </p>
         {!isUnfinished && (
           <p className="text-xs text-muted">
-            Want to keep a copy? Download your data in Settings first.
+            Want to keep your transactions? Download them in Settings first.
           </p>
         )}
         <TextField

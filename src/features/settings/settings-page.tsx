@@ -130,8 +130,8 @@ function SettingsPage() {
 
         <Section title="Your data">
           <Row
-            title="Download everything"
-            hint="Everything you added, in a file you can open in Excel. It isn't locked, so keep it somewhere safe."
+            title="Download your transactions"
+            hint="All of them, in a file you can open in Excel. It isn't locked, so keep it somewhere safe."
           >
             <Button
               variant="secondary"

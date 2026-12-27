@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { Outlet } from "react-router";
+import { Outlet, ScrollRestoration } from "react-router";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { TextLink } from "@/components/ui/text-link";
@@ -43,6 +43,7 @@ export function AuthLayout() {
           <Outlet />
         </div>
       </main>
+      <ScrollRestoration />
     </div>
   );
 }
