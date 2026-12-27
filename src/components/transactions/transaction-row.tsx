@@ -109,7 +109,7 @@ export function TransactionRow({
             <span className="block font-medium">{title}</span>
             <span
               className={cn(
-                "block text-sm text-muted",
+                "block text-xs text-muted",
                 hasColumns && "xl:hidden",
               )}
             >
@@ -121,7 +121,7 @@ export function TransactionRow({
           [note, place].map((text, index) => (
             <span
               key={index}
-              className="text-sm text-muted wrap-anywhere max-xl:hidden"
+              className="text-xs text-muted wrap-anywhere max-xl:hidden"
             >
               {text}
             </span>
@@ -182,7 +182,7 @@ export function TransactionRow({
 
 export function TransactionColumns() {
   return (
-    <div aria-hidden className="flex py-2 text-sm text-muted max-xl:hidden">
+    <div aria-hidden className="flex py-2 text-xs text-muted max-xl:hidden">
       <span className="w-32 px-2">Date</span>
       <span className={cn("flex-1 px-2", columnsClass)}>
         <span>Category</span>

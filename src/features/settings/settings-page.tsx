@@ -35,7 +35,7 @@ const cardModeHints = {
 };
 
 const trackedCardHint =
-  "You track a card in Bank & cash, so what you buy with it counts right away, and paying it doesn't.";
+  "You track a card in Bank & Cash, so what you buy with it counts right away, and paying it doesn't.";
 
 function SettingsPage() {
   const { uid, email } = useUser();
@@ -178,7 +178,7 @@ function SettingsPage() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <SheetSection className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_1fr]">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-sm font-semibold">{title}</h2>
       <div className="grid grid-cols-1 gap-6">{children}</div>
     </SheetSection>
   );
@@ -197,7 +197,7 @@ function Row({
     <div className="flex flex-col items-start justify-between gap-x-6 gap-y-2 sm:flex-row sm:items-center">
       <div className="min-w-0 sm:max-w-sm">
         <h3 className="font-medium">{title}</h3>
-        {hint && <p className="text-sm wrap-anywhere text-muted">{hint}</p>}
+        {hint && <p className="text-xs wrap-anywhere text-muted">{hint}</p>}
       </div>
       {children}
     </div>

@@ -43,7 +43,7 @@ export function MoneyOutBars({ title, bars, onPick }: MoneyOutBarsProps) {
 
   return (
     <div aria-hidden onPointerLeave={() => setActiveId(undefined)}>
-      <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm text-muted">
+      <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-xs text-muted">
         <p>
           {activeIndex === -1 ? (
             title

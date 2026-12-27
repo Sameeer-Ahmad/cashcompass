@@ -95,7 +95,14 @@
   }
 
   body {
-    @apply bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground;
+    @apply bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-sm text-foreground;
+  }
+
+  /* iPhones zoom in on fields with smaller text. */
+  input,
+  select,
+  textarea {
+    @apply text-base md:text-sm;
   }
 
   body::before {

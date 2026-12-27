@@ -73,6 +73,7 @@ export function AuthForm({
         name="email"
         type="email"
         autoComplete="email"
+        placeholder="you@example.com"
         error={errors.email}
       />
       {passwordType && (
@@ -80,10 +81,10 @@ export function AuthForm({
           label="Password"
           name="password"
           autoComplete={`${passwordType}-password`}
-          hint={
+          placeholder={
             passwordType === "new"
-              ? `Use at least ${minPasswordLength} characters.`
-              : undefined
+              ? `At least ${minPasswordLength} characters`
+              : "Enter your password"
           }
           error={errors.password}
         />

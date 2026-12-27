@@ -170,7 +170,7 @@ export function BillForm({ bill, onSave, onClose }: BillFormProps) {
             ))}
           </ChoiceGroup>
         )}
-        <output className="block text-sm text-muted empty:hidden">
+        <output className="block text-xs text-muted empty:hidden">
           {next.billDate &&
             `The bill from ${formatShortDate(next.billDate)} is due on ${formatShortDate(next.dueDate)}.`}
           {!next.billDate &&

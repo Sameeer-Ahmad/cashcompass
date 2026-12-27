@@ -25,7 +25,7 @@ export function SalaryBar({ title, plan, getAmount, action }: SalaryBarProps) {
   return (
     <Card className="@container tabular-nums">
       <SectionTitle action={action}>{title}</SectionTitle>
-      <p className={cn("text-sm text-muted", action ? "@2xl:-mt-3" : "-mt-3")}>
+      <p className={cn("text-xs text-muted", action ? "@2xl:-mt-3" : "-mt-3")}>
         You have <Amount paise={income} /> a month and usually spend{" "}
         <Amount paise={spentEachMonth} />. A category without a limit counts as
         what you usually spend.
@@ -86,11 +86,11 @@ function Part({
 }) {
   return (
     <div>
-      <dt className="flex items-center gap-2 text-sm text-muted">
+      <dt className="flex items-center gap-2 text-xs text-muted">
         <span aria-hidden className={cn("size-2.5 rounded-xs", dotClass)} />
         {label}
       </dt>
-      <dd className={cn("text-xl font-bold tracking-tight", className)}>
+      <dd className={cn("text-lg font-bold tracking-tight", className)}>
         {children}
       </dd>
     </div>

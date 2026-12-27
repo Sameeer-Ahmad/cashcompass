@@ -11,7 +11,7 @@ import { formatCount } from "@/lib/text";
 
 export function GuideTiles({ guide }: { guide: Guide }) {
   return (
-    <nav aria-label="Money guide">
+    <nav aria-label="Money Guide">
       <ul className="grid grid-cols-3 gap-2 tabular-nums sm:gap-3">
         <InsightsTile {...guide.insights} />
         <BudgetTile {...guide.budget} />
@@ -45,7 +45,7 @@ function Tile({ to, name, shortName = name, chart, children }: TileProps) {
             <span className="@max-[9rem]:hidden">{name}</span>
             <span className="@[9rem]:hidden">{shortName}</span>
           </span>
-          <span className="block text-base leading-tight font-bold tracking-tight proportional-nums @3xs:text-xl">
+          <span className="block text-sm leading-tight font-bold tracking-tight proportional-nums @3xs:text-lg">
             {children}
           </span>
         </span>
@@ -129,7 +129,7 @@ function BudgetTile({ plan }: Guide["budget"]) {
   return (
     <Tile
       to="/guide/budget-planner"
-      name="Budget planner"
+      name="Budget Planner"
       shortName="Budget"
       chart={
         <span className="flex w-20 flex-col justify-center gap-1.5">
@@ -174,7 +174,7 @@ function CoachTile({ plan, answer }: Guide["coach"]) {
   return (
     <Tile
       to="/guide/savings-coach"
-      name="Savings coach"
+      name="Savings Coach"
       shortName="Savings"
       chart={
         <span className="flex items-center gap-1.5">

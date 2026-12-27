@@ -115,7 +115,7 @@ const warnings = {
   },
   trackedCard: {
     title: "This may count twice",
-    text: "What you buy with a card in Bank & cash already counts. To pay that card back, go back and pick Moved instead.",
+    text: "What you buy with a card in Bank & Cash already counts. To pay that card back, go back and pick Moved instead.",
   },
 };
 
@@ -564,7 +564,7 @@ export function TransactionForm({
           onValueChange={(amount) => change({ amount })}
           enterKeyHint="done"
           error={errors.amount}
-          className="min-h-14 text-2xl font-semibold"
+          className="min-h-14 text-xl font-semibold"
         />
         {transaction && refunded > 0 && (
           <div className="-my-2 flex items-center justify-between gap-3 text-sm tabular-nums">
@@ -629,7 +629,7 @@ export function TransactionForm({
           </ChoiceGroup>
         )}
         {isIncome && !transaction && values.source === "refund" && (
-          <p className="-mt-2 text-sm text-muted">
+          <p className="-mt-2 text-xs text-muted">
             Is the expense in your list? Open its menu and pick "Add refund"
             instead, so it lowers what you spent.
           </p>

@@ -53,10 +53,10 @@ export function LimitForm({ spend, month, onSave, onClose }: LimitFormProps) {
           value={text}
           onValueChange={setText}
           error={errors.limit}
-          className="min-h-14 text-2xl font-semibold"
+          className="min-h-14 text-xl font-semibold"
         />
         {category.monthlyLimitInPaise !== null && (
-          <p className="text-sm text-muted">
+          <p className="text-xs text-muted">
             The usual limit is <Amount paise={category.monthlyLimitInPaise} />.
             You can change it in Settings, under Categories.
           </p>

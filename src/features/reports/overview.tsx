@@ -95,7 +95,7 @@ export function Overview({ choice, accountId }: OverviewProps) {
           <Total label="Left" paise={totals.left} isBad={totals.left < 0} />
         </dl>
         {totals.refunded > 0 && (
-          <p className="text-sm text-muted">
+          <p className="text-xs text-muted">
             You paid <Amount paise={totals.spent + totals.refunded} />, and{" "}
             <Amount paise={totals.refunded} /> came back as refunds.
           </p>
@@ -166,10 +166,10 @@ function Total({
 }) {
   return (
     <div className="flex-1 basis-2/5 lg:basis-0">
-      <dt className="text-sm text-muted">{label}</dt>
+      <dt className="text-xs text-muted">{label}</dt>
       <dd
         className={cn(
-          "text-xl font-bold tracking-tight whitespace-nowrap proportional-nums lg:text-2xl xl:text-3xl",
+          "text-lg font-bold tracking-tight whitespace-nowrap proportional-nums lg:text-xl xl:text-2xl",
           isBad && "text-danger",
         )}
       >

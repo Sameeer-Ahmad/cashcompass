@@ -74,7 +74,7 @@ export function BalanceTrend({
   return (
     <div className="grid grid-cols-1 gap-5">
       {start > period.from && (
-        <p className="-mt-3 text-sm text-muted">
+        <p className="-mt-3 text-xs text-muted">
           Starts on {formatDate(start)}, because {latest.name}'s balance isn't
           known before that.
           {accounts.length > 1 && " Pick one account to see more of it."}

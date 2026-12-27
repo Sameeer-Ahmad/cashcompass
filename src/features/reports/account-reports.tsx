@@ -33,7 +33,7 @@ export function AccountReports({ choice, accountId }: AccountReportsProps) {
           icon={Landmark}
           title="See how your balances change"
           description="Add your bank accounts, cash, wallets and cards. Then you'll see what each one received and spent, and its balance over time."
-          action={<TextLink to="/accounts">Go to Bank & cash</TextLink>}
+          action={<TextLink to="/accounts">Go to Bank & Cash</TextLink>}
         />
       </Card>
     );
@@ -63,7 +63,7 @@ export function AccountReports({ choice, accountId }: AccountReportsProps) {
       )}
       <Card>
         <SectionTitle>In and out of each account</SectionTitle>
-        <p className="-mt-3 mb-4 text-sm text-muted">
+        <p className="-mt-3 mb-4 text-xs text-muted">
           Money you moved between your own accounts isn't counted. Pick an
           account to see its transactions.
         </p>

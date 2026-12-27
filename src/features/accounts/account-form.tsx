@@ -160,13 +160,13 @@ export function AccountForm({ account, onSave, onClose }: AccountFormProps) {
               onChange={setOpeningDate}
             />
           </div>
-          <p className="text-sm text-muted">
+          <p className="text-xs text-muted">
             Transactions from {formatDate(openingDate)} on change the balance.
             Earlier ones are already counted in it.
           </p>
         </div>
         {isCard && profile.cardMode === "bill" && !account && (
-          <p className="text-sm text-muted">
+          <p className="text-xs text-muted">
             What you buy with this card will count as spending right away, and
             paying the card won't. Your credit card setting changes to “Each
             purchase”.

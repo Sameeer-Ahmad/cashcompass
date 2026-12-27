@@ -11,8 +11,8 @@ import { useUserData } from "@/hooks/use-user-data";
 
 const views = {
   overview: "Summary",
-  accounts: "Bank & cash",
-  time: "Month by month",
+  accounts: "Bank & Cash",
+  time: "Month by Month",
 };
 
 type View = keyof typeof views;

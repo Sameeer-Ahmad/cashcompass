@@ -40,7 +40,7 @@ export function Observations({ observations, story }: ObservationsProps) {
                 <li key={topic} className="flex gap-3">
                   <IconBadge icon={icon} className={className} />
                   <div className="min-w-0 wrap-anywhere">
-                    <h3 className="font-semibold">{title}</h3>
+                    <h3 className="font-medium">{title}</h3>
                     <p className="mt-0.5 text-muted">{text}</p>
                     <p className="mt-1 text-sm font-medium tabular-nums">
                       <TopicFigures topic={topic} story={story} />

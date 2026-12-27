@@ -97,10 +97,10 @@ function AccountPage() {
               <AccountBalance
                 type={account.type}
                 balance={getBalance(account, own, today)}
-                className="text-3xl proportional-nums md:text-4xl"
+                className="text-2xl proportional-nums md:text-3xl"
               />
             </div>
-            <p className="text-sm text-muted">
+            <p className="text-xs text-muted">
               {account.type === "card" ? "Owed" : "Had"}{" "}
               <span className="font-semibold text-foreground">
                 <Amount
@@ -141,7 +141,7 @@ function AccountPage() {
       <div className="grid gap-1">
         <TextLink to="/accounts" className="-ml-1 justify-self-start gap-1">
           <ChevronLeft className="size-4" aria-hidden />
-          Bank & cash
+          Bank & Cash
         </TextLink>
         <PageHeader
           title={account.name}
@@ -263,8 +263,8 @@ function Statement({ account, transactions, month, today }: MonthProps) {
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex-1 basis-2/5 lg:basis-0">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-lg font-semibold whitespace-nowrap">{children}</dd>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="text-base font-semibold whitespace-nowrap">{children}</dd>
     </div>
   );
 }
@@ -286,7 +286,7 @@ function History({ account, transactions, month, today }: MonthProps) {
   return (
     <Card className="grid grid-cols-1 px-2 py-2 md:px-4 md:py-3">
       {(hasEarlier || hasLater) && (
-        <p className="px-2 py-2 text-sm text-muted">
+        <p className="px-2 py-2 text-xs text-muted">
           {hasEarlier &&
             `Transactions before ${formatDate(openingDate)} are already counted in the starting balance. `}
           {hasLater && "Later ones change the balance once their day comes."}

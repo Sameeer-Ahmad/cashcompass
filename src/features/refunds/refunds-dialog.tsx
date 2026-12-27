@@ -105,7 +105,7 @@ function Overview({ expense }: { expense: Expense }) {
           <p className="wrap-anywhere font-medium">
             {getTransactionTitle(expense, categories)}
           </p>
-          <p className="wrap-anywhere text-sm text-muted">
+          <p className="wrap-anywhere text-xs text-muted">
             {[`Paid on ${formatDate(date)}`, note].filter(Boolean).join(" · ")}
           </p>
         </div>
@@ -117,7 +117,7 @@ function Overview({ expense }: { expense: Expense }) {
         fraction={refundedInPaise / amountInPaise}
         className="bg-success"
       />
-      <p className="flex justify-between gap-4 text-sm text-muted">
+      <p className="flex justify-between gap-4 text-xs text-muted">
         {left === 0 ? (
           "Fully refunded"
         ) : (
@@ -160,7 +160,7 @@ function RefundList({
               >
                 {formatDate(date)}
               </span>
-              <span className="block wrap-anywhere text-sm text-muted empty:hidden">
+              <span className="block wrap-anywhere text-xs text-muted empty:hidden">
                 {[account?.name, note].filter(Boolean).join(" · ")}
               </span>
             </p>
@@ -291,7 +291,7 @@ function RefundForm({
         />
       </div>
       {getMonth(date) !== getMonth(expense.date) && (
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted">
           This lowers what you spent in {formatMonth(getMonth(date))}.{" "}
           {formatMonth(getMonth(expense.date))} stays as it was.
         </p>

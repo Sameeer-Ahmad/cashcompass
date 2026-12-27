@@ -41,7 +41,7 @@ function PaymentMethodsPage() {
   return (
     <>
       <PageHeader
-        title="Payment methods"
+        title="Payment Methods"
         description="What you can pick when you add an expense."
         action={
           <Button

@@ -49,7 +49,7 @@ function ProblemText({ problem }: { problem: AiProblem }) {
   return (
     <div role="alert">
       <p className="font-semibold">{title}</p>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-1 text-xs text-muted">
         {text} Nothing was changed, and the figures here still work.
       </p>
     </div>
@@ -78,7 +78,7 @@ export function AiPanel({
       <Card className="flex gap-4">
         <IconBadge icon={Sparkles} className="bg-border text-muted" />
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold">Not enough to go on yet</h2>
+          <h2 className="text-sm font-semibold">Not enough to go on yet</h2>
           <p className="mt-1 text-muted">{missing}</p>
         </div>
       </Card>
@@ -111,7 +111,7 @@ export function AiPanel({
           <span className="block font-semibold">
             Preparing your money guide
           </span>
-          <span className="mt-1 block text-sm text-muted">
+          <span className="mt-1 block text-xs text-muted">
             This usually takes a few seconds. You can look around meanwhile.
           </span>
         </output>
@@ -138,13 +138,13 @@ export function AiPanel({
     <Card className="flex flex-wrap items-center gap-x-6 gap-y-4 border-primary/40">
       <IconBadge icon={Sparkles} className="size-12 bg-brand/15 text-link" />
       <div className="min-w-0 flex-1 basis-72">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-sm font-semibold">{title}</h2>
         <p className="mt-1">
           {answer
             ? "Your numbers have changed since the last time, so those suggestions no longer fit."
             : description}
         </p>
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-xs text-muted">
           To write this, we send rounded amounts to Google's AI: what you earn,
           spend and save, and your bills and goals. Never your name, email,
           notes or account details. Google may use the amounts to improve its
@@ -177,7 +177,7 @@ export function AiNote({
   if (!answer) return null;
 
   return (
-    <p className="text-sm text-muted">
+    <p className="text-xs text-muted">
       <Sparkles className="mr-1.5 inline size-4 text-link" aria-hidden />
       From your money guide, {dateTime.format(answer.writtenAt)}. Based on{" "}
       {basedOn}. The tips are only suggestions.

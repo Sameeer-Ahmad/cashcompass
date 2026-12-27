@@ -64,7 +64,7 @@ export function LimitCard({
         <CategoryBadge name={category.icon} type={category.type} />
         <div className="min-w-0 flex-1">
           <h3 className="wrap-anywhere font-semibold">{category.name}</h3>
-          <p className="text-sm text-muted">
+          <p className="text-xs text-muted">
             {limit === null ? (
               "No limit now"
             ) : (
@@ -75,10 +75,10 @@ export function LimitCard({
           </p>
         </div>
         <div className={cn("text-right", !isOn && "opacity-50")}>
-          <p className="text-2xl font-bold tracking-tight">
+          <p className="text-xl font-bold tracking-tight">
             <Amount paise={amount} />
           </p>
-          <p className="text-sm text-muted">{getDifferenceText()}</p>
+          <p className="text-xs text-muted">{getDifferenceText()}</p>
         </div>
       </div>
       <p className="text-sm">{reason}</p>
@@ -116,7 +116,7 @@ export function LimitCard({
             style={{ left: getLeft(usual) }}
           />
         </div>
-        <p className="mt-3 text-sm text-muted">
+        <p className="mt-3 text-xs text-muted">
           <span aria-hidden>▲ </span>
           Usually <Amount paise={usual} />.{" "}
           {pastMonths.map((paise, index) => (

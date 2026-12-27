@@ -186,7 +186,7 @@ export function DateField({
         <CalendarDays className="size-4 text-muted" aria-hidden />
       </DatePicker>
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-xs text-danger">
           {error}
         </p>
       )}

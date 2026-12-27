@@ -133,7 +133,7 @@ function CategoriesPage() {
         key={type}
         className={cn(type === "savings" && "max-lg:order-last")}
       >
-        <h2 className="mb-2 text-lg font-semibold">
+        <h2 className="mb-2 text-sm font-semibold">
           {categoryTypes[type].label}
         </h2>
         <CategoryList
@@ -172,8 +172,8 @@ function CategoriesPage() {
       </div>
       {archived.length > 0 && (
         <Card>
-          <h2 className="text-lg font-semibold">Hidden</h2>
-          <p className="mb-2 text-sm text-muted">
+          <h2 className="text-sm font-semibold">Hidden</h2>
+          <p className="mb-2 text-xs text-muted">
             You can't pick these, but what you already added with them still
             counts.
           </p>

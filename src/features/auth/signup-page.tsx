@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router";
 import { PageHeader } from "@/components/layout/page-header";
 import { TextLink } from "@/components/ui/text-link";
+import { AuthCard } from "@/features/auth/auth-card";
 import { AuthForm } from "@/features/auth/auth-form";
 import { GoogleSignIn } from "@/features/auth/google-sign-in";
 import { createAccount, enterApp } from "@/features/auth/sign-in";
@@ -33,18 +34,20 @@ function SignupPage() {
 
   return (
     <>
-      <PageHeader
-        title="Create an account"
-        description="Start tracking your money."
-      />
-      <AuthForm
-        submitLabel="Create account"
-        submittingLabel="Creating account…"
-        password="new"
-        onSubmit={signUp}
-      />
-      <GoogleSignIn />
-      <p className="mt-4 text-sm text-muted">
+      <AuthCard>
+        <PageHeader
+          title="Create your account"
+          description="Start tracking your money."
+        />
+        <GoogleSignIn />
+        <AuthForm
+          submitLabel="Create account"
+          submittingLabel="Creating account…"
+          password="new"
+          onSubmit={signUp}
+        />
+      </AuthCard>
+      <p className="mt-2 text-center text-sm text-muted">
         Already have an account?{" "}
         <TextLink to="/login" state={state} className="px-1">
           Log in

@@ -99,7 +99,7 @@ export function OverTime({ accountId }: { accountId: string }) {
         {isYears ? "Year by year" : "Month by month"}
       </SectionTitle>
       {isYears && (
-        <p className="-mt-3 mb-5 text-sm text-muted">
+        <p className="-mt-3 mb-5 text-xs text-muted">
           Financial years, from April to March.
         </p>
       )}

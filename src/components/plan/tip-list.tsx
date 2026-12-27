@@ -32,8 +32,8 @@ export function TipList({ tips }: { tips: Tip[] }) {
           <li key={id} className="flex gap-3">
             <IconBadge icon={icon} className={className} />
             <div className="min-w-0 wrap-anywhere">
-              <h3 className="font-semibold">{title}</h3>
-              <p className="mt-0.5 text-sm text-muted">{text}</p>
+              <h3 className="font-medium">{title}</h3>
+              <p className="mt-0.5 text-xs text-muted">{text}</p>
               {action && (
                 <Button
                   variant="secondary"

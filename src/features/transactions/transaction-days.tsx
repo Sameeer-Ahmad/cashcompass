@@ -58,7 +58,7 @@ export function TransactionDay({
           {formatDay(date, today)}
         </h2>
         {transactions.length > 1 && (
-          <p className="flex flex-wrap gap-x-3 text-sm text-muted tabular-nums">
+          <p className="flex flex-wrap gap-x-3 text-xs text-muted tabular-nums">
             {moneyIn > 0 && (
               <span>
                 <Amount paise={moneyIn} exact /> in

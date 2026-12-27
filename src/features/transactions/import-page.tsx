@@ -269,7 +269,7 @@ function ImportPage() {
       return (
         <Card className="grid justify-items-center gap-4 py-12 text-center">
           <CircleCheck className="size-8 text-success" aria-hidden />
-          <output className="text-xl font-semibold">
+          <output className="text-lg font-semibold">
             {formatCount(
               progress.ids.length + progress.refunds.length,
               "transaction",
@@ -321,7 +321,7 @@ function ImportPage() {
           accounts.length > 0 ||
           result.transactions.some(({ type }) => type === "expense")) && (
           <SheetSection>
-            <h2 className="text-lg font-semibold">Fill in what's missing</h2>
+            <h2 className="text-sm font-semibold">Fill in what's missing</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <SelectField
                 label="Paid with, when the file doesn't say"
@@ -374,7 +374,7 @@ function ImportPage() {
         )}
         {result.unknownAccounts.length > 0 && (
           <SheetSection>
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-sm font-semibold">
               Some accounts aren't in CashCompass
             </h2>
             <p className="mt-1 text-muted wrap-anywhere">
@@ -387,7 +387,7 @@ function ImportPage() {
         )}
         {result.problems.length > 0 && (
           <SheetSection>
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-sm font-semibold">
               {formatCount(result.problems.length, "row")} will be left out
             </h2>
             <ul className="mt-2 divide-y divide-border text-sm">
@@ -401,7 +401,7 @@ function ImportPage() {
                 ))}
             </ul>
             {result.problems.length > problemCount && (
-              <p className="mt-2 text-sm text-muted">
+              <p className="mt-2 text-xs text-muted">
                 And {result.problems.length - problemCount} more.
               </p>
             )}
@@ -450,7 +450,7 @@ function ImportPage() {
     const unmatchedCount = newRefunds.length - matchedRefunds.length;
     return (
       <>
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-sm font-semibold">
           {newItems.length > 0 &&
             `${formatCount(newItems.length, "transaction")} to add`}
           {newItems.length === 0 &&
@@ -459,13 +459,13 @@ function ImportPage() {
               : "You already have all of these")}
         </h2>
         {duplicateCount > 0 && newItems.length > 0 && (
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-xs text-muted">
             {duplicateCount} already there, so{" "}
             {duplicateCount === 1 ? "it" : "they"} won't be added again.
           </p>
         )}
         {unmatchedCount > 0 && (
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-xs text-muted">
             {formatCount(unmatchedCount, "refund")} will be left out, because we
             can't find the expense{" "}
             {unmatchedCount === 1 ? "it's for" : "they're for"}, or it's already
@@ -481,7 +481,7 @@ function ImportPage() {
                     <span className="block wrap-anywhere font-medium">
                       {getTransactionTitle(transaction, categories)}
                     </span>
-                    <span className="block wrap-anywhere text-sm text-muted">
+                    <span className="block wrap-anywhere text-xs text-muted">
                       {[formatDate(transaction.date), transaction.note]
                         .filter(Boolean)
                         .join(" · ")}
@@ -501,7 +501,7 @@ function ImportPage() {
               ))}
             </ul>
             {newItems.length > previewCount && (
-              <p className="mt-2 text-sm text-muted">
+              <p className="mt-2 text-xs text-muted">
                 And {newItems.length - previewCount} more.
               </p>
             )}
@@ -522,7 +522,7 @@ function ImportPage() {
   return (
     <>
       <PageHeader
-        title="Add from a file"
+        title="Add from a File"
         description="Add a bank statement or a file you downloaded from CashCompass."
       />
       <Card>
@@ -531,7 +531,7 @@ function ImportPage() {
           <span className="font-semibold">
             {table ? "Choose another file" : "Choose a CSV file"}
           </span>
-          <span className="text-sm text-muted">
+          <span className="text-xs text-muted">
             It's read on this device. Nothing is added until you confirm.
           </span>
           <input
@@ -568,8 +568,8 @@ function ColumnPicker({
 
   return (
     <SheetSection>
-      <h2 className="text-lg font-semibold">Check the columns</h2>
-      <p className="mt-1 text-sm text-muted">
+      <h2 className="text-sm font-semibold">Check the columns</h2>
+      <p className="mt-1 text-xs text-muted">
         We found {formatCount(rows.length, "row")}. Change a column if we
         guessed it wrong.
       </p>

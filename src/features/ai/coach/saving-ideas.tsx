@@ -112,7 +112,7 @@ export function SavingIdeas({ ai, result, plan }: SavingIdeasProps) {
           />
         ))}
       </ul>
-      <p className="text-sm text-muted">
+      <p className="text-xs text-muted">
         These are amounts you could save, not money you already have. They only
         count once you put them into a goal.
       </p>
@@ -202,7 +202,7 @@ function ReviewDialog({
           <h3 className="font-semibold">What changes in the app</h3>
           {hasLimits ? (
             <>
-              <p className="text-sm text-muted">
+              <p className="text-xs text-muted">
                 Your usual limit for every month. A month with its own limit
                 keeps it.
               </p>
@@ -233,7 +233,7 @@ function ReviewDialog({
               </ul>
             </>
           ) : (
-            <p className="text-sm text-muted">
+            <p className="text-xs text-muted">
               Nothing. Your limits already match these ideas.
             </p>
           )}
@@ -248,14 +248,14 @@ function ReviewDialog({
                   Put <Amount paise={extra} /> more a month into{" "}
                   <strong className="font-semibold">{goal.name}</strong>
                   {readyMonth && (
-                    <span className="block text-sm text-muted">
+                    <span className="block text-xs text-muted">
                       Ready in {formatMonth(readyMonth)}
                     </span>
                   )}
                 </li>
               ))}
           </ul>
-          <p className="text-sm text-muted">
+          <p className="text-xs text-muted">
             {hasLeft && "Part of it is money you usually have left. "}
             No money is moved for you, and your goals stay as they are.
           </p>

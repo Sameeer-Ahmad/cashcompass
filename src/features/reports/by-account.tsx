@@ -57,7 +57,7 @@ export function ByAccount({
     <div className="tabular-nums">
       <div
         aria-hidden
-        className={cn(columnsClass, "pb-2 text-sm text-muted max-lg:hidden")}
+        className={cn(columnsClass, "pb-2 text-xs text-muted max-lg:hidden")}
       >
         <span>Account</span>
         <span className="text-right">Received</span>

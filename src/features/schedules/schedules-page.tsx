@@ -84,8 +84,8 @@ function SchedulesPage() {
       <Sheet>
         {waiting.length > 0 && (
           <SheetSection>
-            <h2 className="text-lg font-semibold">Did these happen?</h2>
-            <p className="text-sm text-muted">
+            <h2 className="text-sm font-semibold">Did these happen?</h2>
+            <p className="text-xs text-muted">
               Add the ones that happened. You can change the amount and date
               first.
             </p>
@@ -218,7 +218,7 @@ function SchedulesPage() {
   return (
     <>
       <PageHeader
-        title="Repeating transactions"
+        title="Repeating Transactions"
         description="Things that repeat, like your salary or an SIP. We ask you on the day, so you don't type them again."
         action={
           schedules.length > 0 && (
@@ -257,19 +257,19 @@ function Expected({ occurrences }: { occurrences: Occurrence[] }) {
     <div className="-mt-2 mb-2 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 border-b border-border pb-4 tabular-nums">
       <dl className="flex gap-10">
         <div>
-          <dt className="text-sm text-muted">Coming in</dt>
-          <dd className="text-xl font-bold tracking-tight">
+          <dt className="text-xs text-muted">Coming in</dt>
+          <dd className="text-lg font-bold tracking-tight">
             <Amount paise={sum("income")} />
           </dd>
         </div>
         <div>
-          <dt className="text-sm text-muted">Going out</dt>
-          <dd className="text-xl font-bold tracking-tight">
+          <dt className="text-xs text-muted">Going out</dt>
+          <dd className="text-lg font-bold tracking-tight">
             <Amount paise={sum("expense")} />
           </dd>
         </div>
       </dl>
-      <p className="flex items-center gap-2 text-sm text-muted">
+      <p className="flex items-center gap-2 text-xs text-muted">
         <CalendarCheck2 className="size-4 shrink-0" aria-hidden />
         Not in your totals until you add them
       </p>
@@ -340,7 +340,7 @@ function Row({ schedule, detail, isMuted, action, menuItems }: RowProps) {
       <TransactionBadge transaction={schedule} />
       <div className="min-w-0 flex-1">
         <p className="wrap-anywhere font-medium">{schedule.name}</p>
-        <p className="text-sm text-muted wrap-anywhere">
+        <p className="text-xs text-muted wrap-anywhere">
           {detail}
           {place && ` · ${place}`}
         </p>

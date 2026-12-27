@@ -19,7 +19,7 @@ export function Sidebar() {
       </div>
       <Button onClick={() => openNew()} className="mt-3">
         <Plus className="size-5" aria-hidden />
-        Add transaction
+        Add Transaction
       </Button>
       <nav aria-label="Main" className="flex-1">
         <ul className="flex h-full flex-col gap-1 py-3">

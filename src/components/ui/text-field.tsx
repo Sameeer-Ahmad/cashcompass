@@ -31,7 +31,7 @@ export function TextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
           className={cn(
-            "min-h-11 w-full rounded-lg border border-muted/70 bg-card px-3 aria-invalid:border-danger",
+            "min-h-11 w-full rounded-lg border border-muted/70 bg-card px-3 placeholder:text-muted aria-invalid:border-danger",
             className,
           )}
           {...props}
@@ -41,7 +41,7 @@ export function TextField({
       {message && (
         <p
           id={messageId}
-          className={cn("text-sm text-muted", error && "text-danger")}
+          className={cn("text-xs text-muted", error && "text-danger")}
         >
           {message}
         </p>

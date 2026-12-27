@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Choice, ChoiceGroup } from "@/components/ui/choice";
 import { FormMessage } from "@/components/ui/form-message";
 import { TextField } from "@/components/ui/text-field";
+import { AuthCard } from "@/features/auth/auth-card";
 import { useAuth, useUser } from "@/hooks/use-auth";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { formatMonthName, getToday } from "@/lib/dates";
@@ -196,7 +197,7 @@ function OnboardingPage() {
   }
 
   return (
-    <>
+    <AuthCard>
       <PageHeader
         title={step === "income" ? "Set up CashCompass" : "Plan your month"}
         description="You can change all of this later."
@@ -242,7 +243,7 @@ function OnboardingPage() {
           )}
         </div>
       </form>
-    </>
+    </AuthCard>
   );
 }
 

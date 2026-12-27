@@ -16,7 +16,7 @@ export function NextSteps({ steps }: NextStepsProps) {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">What you should do next</h2>
+      <h2 className="text-sm font-semibold">What you should do next</h2>
       <ol className="mt-5 grid grid-cols-1 gap-x-8 gap-y-6 lg:auto-cols-fr lg:grid-flow-col">
         {steps.map(({ page, title, text }, index) => (
           <li key={page} className="flex gap-3">
@@ -27,7 +27,7 @@ export function NextSteps({ steps }: NextStepsProps) {
               {index + 1}
             </span>
             <div className="flex min-w-0 flex-col items-start wrap-anywhere">
-              <h3 className="pt-1 font-semibold">{title}</h3>
+              <h3 className="pt-1 font-medium">{title}</h3>
               <p className="mt-1 mb-4 text-muted">{text}</p>
               <Link
                 to={pages[page].to}

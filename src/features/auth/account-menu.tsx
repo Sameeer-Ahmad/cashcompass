@@ -19,29 +19,29 @@ export function AccountMenu() {
         <div className="flex w-72 items-center gap-3 bg-linear-to-br from-hero to-hero-end p-4 text-hero-foreground">
           <Avatar
             name={name}
-            className="size-12 text-lg ring-2 ring-hero-foreground/30"
+            className="size-12 text-base ring-2 ring-hero-foreground/30"
           />
           <div className="min-w-0">
             <p className="wrap-anywhere font-semibold">{name}</p>
-            <p className="wrap-anywhere text-sm text-hero-muted">{email}</p>
+            <p className="wrap-anywhere text-xs text-hero-muted">{email}</p>
           </div>
         </div>
       }
       groups={[
         [
-          { label: "My categories", icon: Tags, to: "/settings/categories" },
+          { label: "My Categories", icon: Tags, to: "/settings/categories" },
           {
-            label: "My payment methods",
+            label: "My Payment Methods",
             icon: CreditCard,
             to: "/settings/payment-methods",
           },
           {
-            label: "Add from a file",
+            label: "Add from a File",
             icon: FileUp,
             to: "/settings/import",
           },
         ],
-        [{ label: "Log out", icon: LogOut, onSelect: () => signOut(auth) }],
+        [{ label: "Log Out", icon: LogOut, onSelect: () => signOut(auth) }],
       ]}
     />
   );

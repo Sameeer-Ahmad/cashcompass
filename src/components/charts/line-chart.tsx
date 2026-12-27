@@ -62,7 +62,7 @@ export function LineChart({
 
   return (
     <div aria-hidden className="tabular-nums">
-      <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
+      <ul className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted">
         {lines.map(({ label, values, strokeClass, isDashed }) => (
           <li key={label} className="flex items-center gap-2">
             <svg viewBox="0 0 20 2" className="h-0.5 w-5">

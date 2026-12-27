@@ -69,7 +69,7 @@ export function TargetFields({
         <div key={name}>
           <AmountField {...fieldProps} onValueChange={change} />
           {inPaise !== undefined && (
-            <p className="mt-0.5 text-sm text-muted">
+            <p className="mt-0.5 text-xs text-muted">
               {toPercent(inPaise, income)}% of your income
             </p>
           )}
@@ -84,7 +84,7 @@ export function TargetFields({
         onChange={(event) => change(event.target.value)}
         className="pr-32 tabular-nums"
         action={
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted tabular-nums">
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted tabular-nums">
             %
             {inPaise !== undefined && (
               <span className="ml-1.5">
@@ -99,7 +99,7 @@ export function TargetFields({
 
   return (
     <>
-      <p className="text-sm text-muted">
+      <p className="text-xs text-muted">
         Based on <Amount paise={income} /> a month. This is a general guide, not
         financial advice.
       </p>

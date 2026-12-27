@@ -73,7 +73,7 @@ export function DayChoice({
         </DatePicker>
       </div>
       {error && (
-        <p role="alert" className="mt-1.5 text-sm text-danger">
+        <p role="alert" className="mt-1.5 text-xs text-danger">
           {error}
         </p>
       )}

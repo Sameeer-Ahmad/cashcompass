@@ -26,15 +26,19 @@ export function GoogleSignIn() {
   }
 
   return (
-    <div className="mt-4 grid gap-4">
-      <div className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-border-strong after:h-px after:flex-1 after:bg-border-strong">
-        or
-      </div>
+    <div className="mt-6 grid gap-4">
       {error && <FormMessage>{error}</FormMessage>}
-      <Button variant="secondary" onClick={handleClick}>
+      <Button
+        variant="secondary"
+        onClick={handleClick}
+        className="border border-border-strong bg-transparent text-foreground enabled:hover:bg-foreground/5"
+      >
         <img src={googleLogo} alt="" className="size-5" />
         {isWaiting ? "Waiting for Google…" : "Continue with Google"}
       </Button>
+      <div className="flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-border-strong after:h-px after:flex-1 after:bg-border-strong">
+        or use your email
+      </div>
     </div>
   );
 }

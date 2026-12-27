@@ -35,7 +35,7 @@ export function MoneyLeft({ totals }: { totals: Totals }) {
           <h2 className="text-hero-muted">{getTitle()}</h2>
           <p
             className={cn(
-              "mt-1 text-4xl font-bold tracking-tight wrap-anywhere min-[25rem]:text-5xl md:text-6xl",
+              "mt-1 text-3xl font-bold tracking-tight wrap-anywhere min-[25rem]:text-4xl md:text-5xl",
               isOverspent && "text-hero-danger",
             )}
           >
@@ -101,13 +101,13 @@ function Part({
 }) {
   return (
     <div className="flex-1 basis-1/4">
-      <dt className="flex items-center gap-1.5 text-sm text-hero-muted">
+      <dt className="flex items-center gap-1.5 text-xs text-hero-muted">
         {dotClass && (
           <span className={cn("size-2 rounded-full", dotClass)} aria-hidden />
         )}
         {label}
       </dt>
-      <dd className="font-semibold whitespace-nowrap md:text-lg">
+      <dd className="font-semibold whitespace-nowrap md:text-base">
         <Amount paise={paise} />
       </dd>
     </div>
