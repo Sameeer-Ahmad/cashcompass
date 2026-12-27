@@ -38,8 +38,14 @@ export function getPastMonths(
   thisMonth: string,
 ) {
   const { from, to } = getPastRange(thisMonth);
+  const savingsIds = categories
+    .filter(({ type }) => type === "savings")
+    .map(({ id }) => id);
   const [firstDate] = transactions
-    .filter(({ type }) => type === "expense")
+    .filter(
+      (item) =>
+        item.type === "expense" && !savingsIds.includes(item.categoryId),
+    )
     .map(({ date }) => date)
     .toSorted();
   const isWhole = (month: string) =>
