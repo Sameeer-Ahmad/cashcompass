@@ -105,7 +105,7 @@ export function TransactionFilters({
               onChange={(event) => change({ accountId: event.target.value })}
             >
               <option value="">Any account</option>
-              <option value="none">No account</option>
+              <option value="none">Account not chosen</option>
               {accounts.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}

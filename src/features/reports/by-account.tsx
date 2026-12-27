@@ -81,7 +81,7 @@ export function ByAccount({
         ))}
         {hasOther && (
           <Row
-            name="No account"
+            name="Account not chosen"
             badge={
               <IconBadge
                 icon={CircleDashed}
