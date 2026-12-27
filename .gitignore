@@ -10,12 +10,14 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.vercel
 *.local
 
 # Environment files
 .env
 .env.*
 !.env.example
+*firebase-adminsdk*.json
 
 # Editor directories and files
 .vscode/*

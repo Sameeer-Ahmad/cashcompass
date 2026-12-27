@@ -51,7 +51,7 @@ export function getWeekday(date: string) {
   return new Date(date).getUTCDay();
 }
 
-function isWeekend(date: string) {
+export function isWeekend(date: string) {
   return [0, 6].includes(getWeekday(date));
 }
 

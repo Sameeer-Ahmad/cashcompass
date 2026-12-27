@@ -99,6 +99,26 @@ export const router = createBrowserRouter([
                 lazy: () => import("@/features/reports/reports-page"),
               },
               {
+                path: "/guide",
+                lazy: () => import("@/features/ai/guide-layout"),
+                children: [
+                  {
+                    index: true,
+                    lazy: () => import("@/features/ai/insights/insights-page"),
+                  },
+                  {
+                    path: "budget-planner",
+                    lazy: () =>
+                      import("@/features/ai/budget/budget-planner-page"),
+                  },
+                  {
+                    path: "savings-coach",
+                    lazy: () =>
+                      import("@/features/ai/coach/savings-coach-page"),
+                  },
+                ],
+              },
+              {
                 path: "/settings",
                 lazy: () => import("@/features/settings/settings-page"),
               },

@@ -5,6 +5,7 @@ import {
   getFirstDay,
   getLastDay,
   getWeekday,
+  isWeekend,
 } from "@/lib/dates";
 import { getSpentByCategory } from "@/lib/limits";
 import { getMonthRange, type Period } from "@/lib/period";
@@ -150,4 +151,38 @@ export function getBiggestWeekday(
   const averages = weekdays.map(({ total, days }) => Math.round(total / days));
   const average = Math.max(...averages);
   return { weekday: averages.indexOf(average), average };
+}
+
+// What was spent on each day, without bills.
+export function getEverydaySpending(
+  transactions: Transaction[],
+  categories: Category[],
+) {
+  const days = new Map<string, number>();
+  for (const { type, date, amountInPaise } of leaveOut(
+    ["bills", "savings"],
+    transactions,
+    categories,
+  ))
+    if (type === "expense")
+      days.set(date, (days.get(date) ?? 0) + amountInPaise);
+  return days;
+}
+
+// An average weekday next to an average day of the weekend.
+export function getAverageDays(days: Map<string, number>, until: string) {
+  const first = [...days.keys()].toSorted().at(0);
+  if (!first || countDays(first, until) < minDaysForHabit) return undefined;
+
+  const weekday = { total: 0, days: 0 };
+  const weekend = { total: 0, days: 0 };
+  for (let date = first; date <= until; date = addDays(date, 1)) {
+    const kind = isWeekend(date) ? weekend : weekday;
+    kind.total += days.get(date) ?? 0;
+    kind.days++;
+  }
+  return {
+    weekday: Math.round(weekday.total / weekday.days),
+    weekend: Math.round(weekend.total / weekend.days),
+  };
 }
