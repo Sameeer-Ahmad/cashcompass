@@ -152,7 +152,7 @@ export function SuggestedLimits({
         <Card>
           <SectionTitle>No suggestion</SectionTitle>
           <p className="-mt-3 mb-3 text-sm text-muted">
-            You don't spend on these often enough to suggest a limit.
+            You can still set a limit for these yourself in Budget.
           </p>
           <KeptRows rows={unknown.map(({ row }) => row)} />
         </Card>

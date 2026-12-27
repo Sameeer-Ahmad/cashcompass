@@ -74,7 +74,7 @@ function ReportsPage() {
                   {name}
                 </option>
               ))}
-              <option value="none">No account</option>
+              <option value="none">Account not chosen</option>
             </SelectField>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { getAiId } from "@/features/ai/category-id";
 import {
   getAverage,
   getChoices,
@@ -20,6 +21,8 @@ export type Idea = {
   now: number;
   usual: number;
   choices: number[];
+  // How many subscriptions they paid for last month.
+  payments?: number;
 };
 
 export type CoachGoal = {
@@ -53,8 +56,9 @@ function getIdeas(
   }
 
   function getIdea(category: Category): Idea[] {
-    const { id, type } = category;
-    const months = past.getCategoryMonths(id);
+    const { type } = category;
+    const id = getAiId(category);
+    const months = past.getCategoryMonths(category.id);
     const usual = getAverage(months);
 
     if (id === "subscriptions") {
@@ -66,7 +70,17 @@ function getIdeas(
         .toSorted((a, b) => a - b)
         .slice(0, maxSubscriptions);
       return choices.length > 0
-        ? [{ id, type: "subscriptions", category, now, usual, choices }]
+        ? [
+            {
+              id,
+              type: "subscriptions",
+              category,
+              now,
+              usual,
+              choices,
+              payments: prices.length,
+            },
+          ]
         : [];
     }
 

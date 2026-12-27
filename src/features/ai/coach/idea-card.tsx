@@ -88,7 +88,11 @@ export function IdeaCard({
 }
 
 // The real figures behind the idea, from the app itself.
-function IdeaFigures({ idea: { type, now, usual, choices } }: { idea: Idea }) {
+function IdeaFigures({
+  idea: { type, now, usual, payments = 0 },
+}: {
+  idea: Idea;
+}) {
   if (type === "left")
     return (
       <>
@@ -98,7 +102,7 @@ function IdeaFigures({ idea: { type, now, usual, choices } }: { idea: Idea }) {
   if (type === "subscriptions")
     return (
       <>
-        {formatCount(choices.length, "subscription")} last month, for{" "}
+        {formatCount(payments, "subscription payment")} last month, for{" "}
         <Amount paise={now} />.
       </>
     );

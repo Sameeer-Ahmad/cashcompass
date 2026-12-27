@@ -1,3 +1,4 @@
+import { getAiId } from "@/features/ai/category-id";
 import { toRoundRupees } from "@/features/ai/rupees";
 import { maxCategories, type AiInputs, type Change } from "@/lib/ai";
 import type { Category, CategoryType } from "@/lib/categories";
@@ -206,7 +207,7 @@ export function getMonthStory(
           getPayments(before, category.id),
         );
         return {
-          id: category.id,
+          id: getAiId(category),
           type: category.type,
           now: toRoundRupees(spend.now),
           before: toRoundRupees(spend.before),
