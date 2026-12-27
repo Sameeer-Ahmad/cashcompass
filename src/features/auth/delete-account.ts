@@ -35,9 +35,11 @@ if (isEmulatorMode) connectFirestoreEmulator(db, "127.0.0.1", 8080);
 export async function confirmIdentity(user: User, password?: string) {
   await updateCurrentUser(signInAuth, user);
   const current = signInAuth.currentUser!;
-  if (password === undefined)
-    await reauthenticateWithPopup(current, new GoogleAuthProvider());
-  else
+  if (password === undefined) {
+    const google = new GoogleAuthProvider();
+    google.setCustomParameters({ login_hint: current.email! });
+    await reauthenticateWithPopup(current, google);
+  } else
     await reauthenticateWithCredential(
       current,
       EmailAuthProvider.credential(current.email!, password),
