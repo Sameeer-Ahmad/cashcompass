@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { CancelButton, Dialog, DialogForm } from "@/components/ui/dialog";
-import { AiNote } from "@/features/ai/ai-panel";
+import { AiNote, AiWarning } from "@/features/ai/ai-panel";
 import {
   getGoalPaths,
   getNewLimit,
@@ -98,10 +98,7 @@ export function SavingIdeas({ ai, result, plan }: SavingIdeasProps) {
   return (
     <div className="flex flex-col gap-6">
       <GoalRoad paths={paths} />
-      <AiNote
-        ai={ai}
-        basedOn={`your goals and your spending in ${formatMonthNames(plan.pastMonths)}`}
-      />
+      <AiWarning ai={ai} />
       <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {items.map(({ idea, title, text, saving }) => (
           <IdeaCard
@@ -119,6 +116,10 @@ export function SavingIdeas({ ai, result, plan }: SavingIdeasProps) {
         These are amounts you could save, not money you already have. They only
         count once you put them into a goal.
       </p>
+      <AiNote
+        ai={ai}
+        basedOn={`your goals and your spending in ${formatMonthNames(plan.pastMonths)}`}
+      />
       <ReviewBar
         disabled={picked.length === 0}
         onReview={() => setIsReviewing(true)}

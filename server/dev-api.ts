@@ -11,11 +11,14 @@ export function devApi(): Plugin {
         process.env,
         loadEnv(mode, envDir || server.config.root, [
           "GEMINI_",
+          "FIREBASE_SERVICE_ACCOUNT",
           "VITE_FIREBASE_PROJECT_ID",
         ]),
       );
-      if (mode === "emulators")
+      if (mode === "emulators") {
         process.env.VITE_FIREBASE_PROJECT_ID = "demo-cashcompass";
+        process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
+      }
 
       server.middlewares.use("/api/ai", async (request, response, next) => {
         try {

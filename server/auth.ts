@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, decodeJwt, jwtVerify } from "jose";
 
 const googleKeys = createRemoteJWKSet(
   new URL(
@@ -6,25 +6,26 @@ const googleKeys = createRemoteJWKSet(
   ),
 );
 
-// Only the app owner may use the Gemini key. undefined means it's them.
-export async function getLoginProblem(request: Request) {
+async function readToken(token: string) {
   const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
-  const token = request.headers.get("authorization")?.replace("Bearer ", "");
-  if (!token) return "signIn";
   // The local test login doesn't sign its tokens.
-  if (projectId?.startsWith("demo-")) return undefined;
+  if (projectId?.startsWith("demo-")) return decodeJwt(token);
+
+  const { payload } = await jwtVerify(token, googleKeys, {
+    issuer: `https://securetoken.google.com/${projectId}`,
+    audience: projectId,
+  });
+  return payload;
+}
+
+export async function getUid(request: Request) {
+  const token = request.headers.get("authorization")?.replace("Bearer ", "");
+  if (!token) return undefined;
 
   try {
-    const { payload } = await jwtVerify(token, googleKeys, {
-      issuer: `https://securetoken.google.com/${projectId}`,
-      audience: projectId,
-    });
-    if (payload.email_verified !== true) return "signIn";
-    if (!process.env.GEMINI_ALLOWED_UID) return "notSetUp";
-    return payload.sub === process.env.GEMINI_ALLOWED_UID
-      ? undefined
-      : "notOwner";
+    const { sub, email_verified } = await readToken(token);
+    return email_verified === true ? sub : undefined;
   } catch {
-    return "signIn";
+    return undefined;
   }
 }

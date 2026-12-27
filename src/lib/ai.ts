@@ -76,9 +76,10 @@ export type AiResults = {
 
 export type AiProblem =
   | "signIn"
-  | "notOwner"
   | "badRequest"
   | "limit"
+  | "dailyLimit"
+  | "sharedLimit"
   | "notSetUp"
   | "badAnswer"
   | "unavailable"
@@ -88,6 +89,7 @@ export type AiProblem =
 export const promptVersion = 2;
 
 export const maxCategories = 12;
+export const maxRequestsPerDay = 10;
 export const maxAnswers = 5;
 export const maxNextSteps = 3;
 

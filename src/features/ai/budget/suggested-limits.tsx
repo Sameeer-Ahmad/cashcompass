@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { CancelButton, Dialog, DialogForm } from "@/components/ui/dialog";
 import { SectionTitle } from "@/components/ui/section-title";
 import { Segments } from "@/components/ui/segments";
-import { AiNote } from "@/features/ai/ai-panel";
+import { AiNote, AiWarning } from "@/features/ai/ai-panel";
 import {
   getLimitNow,
   sortSuggestions,
@@ -113,10 +113,7 @@ export function SuggestedLimits({
           />
         }
       />
-      <AiNote
-        ai={ai}
-        basedOn={`your spending in ${formatMonthNames(plan.pastMonths)}`}
-      />
+      <AiWarning ai={ai} />
 
       {items.length === 0 ? (
         <Card className="flex items-center gap-3 font-medium">
@@ -160,6 +157,11 @@ export function SuggestedLimits({
           <KeptRows rows={unknown.map(({ row }) => row)} />
         </Card>
       )}
+
+      <AiNote
+        ai={ai}
+        basedOn={`your spending in ${formatMonthNames(plan.pastMonths)}`}
+      />
 
       {items.length > 0 && (
         <ReviewBar

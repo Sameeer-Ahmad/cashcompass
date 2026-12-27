@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AiState } from "@/features/ai/use-ai-result";
-import type { AiProblem } from "@/lib/ai";
+import { maxRequestsPerDay, type AiProblem } from "@/lib/ai";
 import { getTryAgainText } from "@/lib/text";
 
 const problems: Record<AiProblem, { title: string; text?: string }> = {
@@ -12,18 +12,22 @@ const problems: Record<AiProblem, { title: string; text?: string }> = {
     title: "The free AI limit is used up for now",
     text: "Try again in a few minutes. If it still doesn't work, try tomorrow.",
   },
+  dailyLimit: {
+    title: `You've used your ${maxRequestsPerDay} AI requests for today`,
+    text: "You can ask again within 24 hours.",
+  },
+  sharedLimit: {
+    title: "AI is used up for today",
+    text: "Everyone who uses CashCompass shares one daily limit. It starts again within 24 hours.",
+  },
   offline: { title: "You're offline" },
   signIn: {
     title: "Your login has expired",
     text: "Log out and log in again, then try once more.",
   },
-  notOwner: {
-    title: "AI isn't available for this account",
-    text: "AI features are currently available only to the app owner.",
-  },
   notSetUp: {
     title: "AI isn't set up yet",
-    text: "The Gemini key or the allowed account is missing on the server.",
+    text: "A key is missing on the server.",
   },
   badAnswer: {
     title: "That answer didn't match your numbers",
@@ -122,11 +126,9 @@ export function AiPanel({
         <div className="min-w-0 flex-1 basis-60">
           <ProblemText problem={status} />
         </div>
-        {status !== "notOwner" && (
-          <Button variant="secondary" onClick={ask}>
-            Try again
-          </Button>
-        )}
+        <Button variant="secondary" onClick={ask}>
+          Try again
+        </Button>
       </Card>
     );
 
@@ -141,8 +143,11 @@ export function AiPanel({
             : description}
         </p>
         <p className="mt-2 text-sm text-muted">
-          Only rounded totals for each category, and how they changed, go to
-          Google Gemini. Never names you typed, notes or account details.
+          When you ask, rounded amounts go to Google Gemini: what you earn, save
+          and spend in each category, and your bills, subscriptions and goals.
+          Never your name, your email, or any names, notes or account details
+          you typed. Google may use the amounts to improve its products, and its
+          reviewers may read them.
         </p>
       </div>
       <Button onClick={ask} className="max-sm:w-full">
@@ -160,9 +165,9 @@ const dateTime = new Intl.DateTimeFormat("en-IN", {
   minute: "2-digit",
 });
 
-// Goes with an answer, and says where it came from.
+// At the end of a page with an answer.
 export function AiNote({
-  ai: { status, answer },
+  ai: { answer },
   basedOn,
 }: {
   ai: AiState<unknown>;
@@ -171,19 +176,33 @@ export function AiNote({
   if (!answer) return null;
 
   return (
-    <div className="grid gap-3 text-sm text-muted">
-      <p>
-        <Sparkles className="mr-1.5 inline size-4 text-link" aria-hidden />
-        Written by AI on {dateTime.format(answer.writtenAt)}, from {basedOn}. It
-        can be wrong.
-        {answer.isOld && (
-          <strong className="font-semibold text-warning">
-            {" "}
-            Your numbers have changed since then.
-          </strong>
+    <p className="text-sm text-muted">
+      <Sparkles className="mr-1.5 inline size-4 text-link" aria-hidden />
+      From your money guide, {dateTime.format(answer.writtenAt)}. Based on{" "}
+      {basedOn}. The tips are only suggestions.
+    </p>
+  );
+}
+
+// Above an answer, but only when something is wrong with it.
+export function AiWarning({
+  ai: { status, answer },
+}: {
+  ai: AiState<unknown>;
+}) {
+  if (!answer?.isOld && !isProblem(status)) return null;
+
+  return (
+    <Card className="flex items-center gap-4">
+      <IconBadge icon={TriangleAlert} className="bg-warning/15 text-warning" />
+      <div className="grid min-w-0 gap-2">
+        {answer?.isOld && (
+          <p className="font-semibold">
+            Your numbers have changed since this was written.
+          </p>
         )}
-      </p>
-      {isProblem(status) && <ProblemText problem={status} />}
-    </div>
+        {isProblem(status) && <ProblemText problem={status} />}
+      </div>
+    </Card>
   );
 }

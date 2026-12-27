@@ -1,46 +1,46 @@
 import { ApiError } from "@google/genai";
-import { getLoginProblem } from "../server/auth.js";
+import { getUid } from "../server/auth.js";
 import { readRequest } from "../server/check-request.js";
 import { askGemini, isGeminiSetUp } from "../server/gemini.js";
 import { questions } from "../server/questions.js";
-import { readAiResult, type AiFeature, type AiInputs } from "../src/lib/ai.js";
+import { countRequest, isUsageSetUp } from "../server/usage.js";
+import {
+  readAiResult,
+  type AiFeature,
+  type AiInputs,
+  type AiProblem,
+} from "../src/lib/ai.js";
 
-const statuses = {
-  signIn: 401,
-  notOwner: 403,
-  badRequest: 400,
-  limit: 429,
-  notSetUp: 503,
-  badAnswer: 502,
-  unavailable: 503,
-};
-
-function fail(problem: keyof typeof statuses) {
-  return Response.json({ problem }, { status: statuses[problem] });
+function fail(problem: AiProblem, status: number) {
+  return Response.json({ problem }, { status });
 }
 
 async function getAnswer<Feature extends AiFeature>(
+  uid: string,
   feature: Feature,
   input: AiInputs[Feature],
 ) {
   try {
+    const reachedLimit = await countRequest(uid);
+    if (reachedLimit) return fail(reachedLimit, 429);
+
     const answer = await askGemini(questions[feature](input), input);
     const result = readAiResult(feature, JSON.parse(answer), input);
-    return result ? Response.json(result) : fail("badAnswer");
+    return result ? Response.json(result) : fail("badAnswer", 502);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : undefined;
-    console.error(`Gemini failed for ${feature}`, status ?? error);
-    return fail(status === 429 ? "limit" : "unavailable");
+    console.error(`AI failed for ${feature}`, status ?? error);
+    return status === 429 ? fail("limit", 429) : fail("unavailable", 503);
   }
 }
 
 // Insights, budget planner and savings coach all ask here.
 export async function POST(request: Request) {
-  const loginProblem = await getLoginProblem(request);
-  if (loginProblem) return fail(loginProblem);
+  const uid = await getUid(request);
+  if (!uid) return fail("signIn", 401);
 
   const body = readRequest(await request.text());
-  if (!body) return fail("badRequest");
-  if (!isGeminiSetUp()) return fail("notSetUp");
-  return getAnswer(body.feature, body.input);
+  if (!body) return fail("badRequest", 400);
+  if (!isGeminiSetUp() || !isUsageSetUp()) return fail("notSetUp", 503);
+  return getAnswer(uid, body.feature, body.input);
 }

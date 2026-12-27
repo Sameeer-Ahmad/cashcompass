@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { SectionTitle } from "@/components/ui/section-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TextLink } from "@/components/ui/text-link";
-import { AiNote, AiPanel } from "@/features/ai/ai-panel";
+import { AiNote, AiPanel, AiWarning } from "@/features/ai/ai-panel";
 import type { MonthStory } from "@/features/ai/insights/month-story";
 import { NextSteps } from "@/features/ai/insights/next-steps";
 import { Observations } from "@/features/ai/insights/observations";
@@ -53,6 +53,8 @@ function Story({ story, month, ai, answer }: StoryProps) {
     ? `1 to ${formatShortDate(story.comparedUntil)}`
     : formatMonth(story.previous.from);
 
+  const basedOn = formatCount(transactionCount, "transaction");
+
   return (
     <>
       <Card className="tabular-nums">
@@ -84,7 +86,7 @@ function Story({ story, month, ai, answer }: StoryProps) {
       </Card>
 
       {answer ? (
-        <AiNote ai={ai} basedOn={`your ${formatMonth(month)} totals`} />
+        <AiWarning ai={ai} />
       ) : (
         <AiPanel
           ai={ai}
@@ -119,10 +121,11 @@ function Story({ story, month, ai, answer }: StoryProps) {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 text-sm text-muted">
-        <p>
-          Based on {formatCount(transactionCount, "transaction")}. The app works
-          out every figure, not AI.
-        </p>
+        {answer ? (
+          <AiNote ai={ai} basedOn={basedOn} />
+        ) : (
+          <p>Based on {basedOn}.</p>
+        )}
         <TextLink to={`/reports${monthSearch}`}>
           See all the details in Reports
         </TextLink>
