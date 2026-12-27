@@ -56,8 +56,8 @@ function BudgetPlannerPage() {
     <>
       <AiPanel
         ai={ai}
-        title={`Plan your ${formatMonth(month)} limits with AI`}
-        description="It looks at your last months, bills and goals, and suggests a limit for each category. Nothing changes until you say so."
+        title={`Plan your ${formatMonth(month)} limits`}
+        description="We look at your last months, bills and goals, and suggest a limit for each category. Nothing changes until you say so."
         buttonLabel="Suggest limits"
         missing={plan.missing}
       />

@@ -226,7 +226,7 @@ export function getMonthStory(
     transactionCount: now.length,
     missing:
       now.length < minTransactions
-        ? `AI needs at least ${minTransactions} transactions in a month. You have ${now.length} in ${formatMonth(month)}, so keep adding what you spend.`
+        ? `Your money guide needs at least ${minTransactions} transactions in a month. You have ${now.length} in ${formatMonth(month)}, so keep adding what you spend.`
         : undefined,
     steps: hasBefore ? getSteps(now, before, categories) : [],
     categorySpends,

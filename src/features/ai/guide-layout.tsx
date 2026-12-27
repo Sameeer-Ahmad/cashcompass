@@ -55,7 +55,7 @@ function CheckAgain({ ai: { status, ask } }: { ai: AiState<unknown> }) {
         aria-hidden
       />
       <span className="min-[21rem]:max-sm:sr-only">
-        {isRunning ? "Asking Gemini…" : "Check again"}
+        {isRunning ? "Checking…" : "Check again"}
       </span>
     </Button>
   );
