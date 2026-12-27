@@ -22,14 +22,9 @@ import {
   toDraft,
   type PlanDraft,
 } from "@/lib/plan-draft";
-import {
-  createProfile,
-  defaultSettings,
-  getNameError,
-  type CardMode,
-} from "@/lib/profile";
+import { createProfile, defaultSettings, getNameError } from "@/lib/profile";
 
-type Step = "income" | "plan" | "card";
+type Step = "income" | "plan";
 
 type Errors = { name?: string; income?: string; form?: string };
 
@@ -46,17 +41,13 @@ function OnboardingPage() {
   const [salaryDate, setSalaryDate] = useState("");
   const [draft, setDraft] = useState<PlanDraft>();
   const [showPlanErrors, setShowPlanErrors] = useState(false);
-  const [cardMode, setCardMode] = useState<CardMode>(defaultSettings.cardMode);
   const [errors, setErrors] = useState<Errors>({});
   const [isSaving, setIsSaving] = useState(false);
   const formRef = useFocusFirstError(errors);
 
   const incomeInPaise = getOptionalAmount(income) ?? null;
   const date = salaryDate || getLatestPayday(today, payday);
-  const steps: Step[] = incomeInPaise
-    ? ["income", "plan", "card"]
-    : ["income", "card"];
-  const stepNumber = steps.indexOf(step) + 1;
+  const isLastStep = step === "plan" || !incomeInPaise;
 
   function goTo(newStep: Step) {
     setErrors({});
@@ -76,17 +67,14 @@ function OnboardingPage() {
     if (incomeInPaise) {
       setDraft(toDraft(getSuggestedTargets(incomeInPaise)));
       goTo("plan");
-    } else {
-      setDraft(undefined);
-      goTo("card");
-    }
+    } else void finish();
   }
 
   function finishPlanStep() {
     setShowPlanErrors(true);
     const plan = draft && readDraft(draft);
     if (plan && incomeInPaise && getUnplanned(plan, incomeInPaise) >= 0)
-      goTo("card");
+      void finish();
   }
 
   async function finish() {
@@ -101,7 +89,6 @@ function OnboardingPage() {
           name: name.trim(),
           monthlyIncomeInPaise: incomeInPaise,
           payday,
-          cardMode,
           plan:
             plan && incomeInPaise && !isSuggested(plan, incomeInPaise)
               ? plan
@@ -135,8 +122,7 @@ function OnboardingPage() {
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step === "income") finishIncomeStep();
-    else if (step === "plan") finishPlanStep();
-    else void finish();
+    else finishPlanStep();
   }
 
   function renderIncomeStep() {
@@ -209,50 +195,11 @@ function OnboardingPage() {
     );
   }
 
-  function renderCardStep() {
-    return (
-      <ChoiceGroup
-        label="How do you add credit card spending?"
-        className="grid grid-cols-1"
-      >
-        <Choice
-          name="card-mode"
-          checked={cardMode === "purchases"}
-          onChange={() => setCardMode("purchases")}
-          className="flex-col items-start gap-0.5 px-4 py-3 text-left"
-        >
-          Each purchase
-          <span className="font-normal text-muted">
-            Add what you buy, when you buy it. We warn you before the card bill
-            counts it again.
-          </span>
-        </Choice>
-        <Choice
-          name="card-mode"
-          checked={cardMode === "bill"}
-          onChange={() => setCardMode("bill")}
-          className="flex-col items-start gap-0.5 px-4 py-3 text-left"
-        >
-          Only the bill
-          <span className="font-normal text-muted">
-            Add one expense when you pay the card bill.
-          </span>
-        </Choice>
-      </ChoiceGroup>
-    );
-  }
-
-  const titles = {
-    income: "Set up CashCompass",
-    plan: "Plan your month",
-    card: "Do you use a credit card?",
-  };
-
   return (
     <>
       <PageHeader
-        title={titles[step]}
-        description={`Step ${stepNumber} of ${steps.length}. You can change all of this later.`}
+        title={step === "income" ? "Set up CashCompass" : "Plan your month"}
+        description="You can change all of this later."
       />
       <form
         key={step}
@@ -271,21 +218,24 @@ function OnboardingPage() {
             showErrors={showPlanErrors}
           />
         )}
-        {step === "card" && renderCardStep()}
         <div className="grid gap-2">
           <Button type="submit" disabled={isSaving}>
-            {step !== "card" && "Continue"}
-            {step === "card" && (isSaving ? "Saving…" : "Finish")}
+            {!isLastStep && "Continue"}
+            {isLastStep && (isSaving ? "Saving…" : "Finish")}
           </Button>
           {step === "income" ? (
-            <Button variant="link" onClick={() => signOut(auth)}>
+            <Button
+              variant="link"
+              disabled={isSaving}
+              onClick={() => signOut(auth)}
+            >
               Log out
             </Button>
           ) : (
             <Button
               variant="link"
               disabled={isSaving}
-              onClick={() => goTo(steps[stepNumber - 2])}
+              onClick={() => goTo("income")}
             >
               Back
             </Button>
